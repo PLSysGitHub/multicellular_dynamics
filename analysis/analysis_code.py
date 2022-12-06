@@ -1,0 +1,108 @@
+import numpy as np
+
+def compute_correlation_function(Realizations,Timesteps,bins,All_Positions,Vector_field,dr_corr):
+    
+    Correlations = np.zeros((2,Realizations,Timesteps,len(bins)))
+    
+    for cell_type in [0,1]:
+                
+        for cluster in range(Realizations):
+                           
+            for num in np.arange(0, int(Timesteps), 1):
+                
+                if num < Timesteps - 1:
+        
+                    Positions = All_Positions[cell_type,cluster,:,num,:]
+                    Velocity = Vector_field[cell_type,cluster,:,num,:]
+                    
+                    index1 = np.where(np.isnan(Positions[:,0]) == False)[0]
+                    index2 = np.where(np.isnan(Velocity[:,0]) == False)[0]
+                    index = np.intersect1d(index1, index2)
+
+                    Positions = Positions[index]
+                    Velocities = Velocity[index]/np.linalg.norm(Velocity[index], axis = 1)[:,None]
+                                        
+                    if len(Positions)!=0:
+        
+                        z = np.repeat(np.arange(0,len(Positions)), len(Positions))
+                        c = np.array([np.arange(0,len(Positions)) for n in range(len(Positions))]).flatten()
+                        Distance_vectors = (Positions[z] - Positions[c])
+                        products = np.sum(np.multiply(Velocities[z],Velocities[c]), axis = 1)
+                        
+                        Distances = np.linalg.norm(Distance_vectors[z!=c], axis = 1)
+                        products = products[z!=c]
+                                                
+                        for m,r in enumerate(bins):
+                               
+                            binning = np.where(np.abs(Distances - r) < dr_corr/2)[0]
+                            all_products_in_r = products[binning]
+                            all_products_in_r = all_products_in_r[all_products_in_r != 0]   
+                            Correlations[cell_type,cluster,num,m]=np.sum(all_products_in_r)/len(all_products_in_r)
+    
+    Correlations[Correlations == 0] = np.nan 
+    
+    return Correlations
+                
+
+def compute_MSD(Realizations,Timesteps,number_of_particles,Positions):
+    
+    MSD = np.zeros((2,Realizations,number_of_particles,Timesteps))
+    
+    for cell_type in [0,1]:
+                
+        for cluster in range(Realizations):
+                        
+            for tau in np.arange(0, int(Timesteps), 1):
+                
+                distances_to_average = []
+                
+                for num in np.arange(0, int(Timesteps-tau), 1):
+                    
+                    distances_to_average.append(np.linalg.norm(Positions[cell_type,cluster,:,num]-Positions[cell_type,cluster,:,num+tau], axis = 1)**2)
+                                
+                MSD[cell_type,cluster,:,tau] = np.nanmean(np.array(distances_to_average), axis = 0)
+                
+    MSD[MSD == 0] = np.nan 
+    
+    return MSD
+  
+                    
+def structure_factor(Realizations,Timesteps,binsq,binstheta,All_Positions):
+    
+    structure_factor = np.zeros((2,Realizations,Timesteps,len(binsq),len(binstheta)))
+    
+    for cell_type in [0,1]:
+        
+        for cluster in range(Realizations):
+                           
+            for num in np.arange(0, int(Timesteps), 100):
+                
+                if num < Timesteps - 1:
+        
+                    Positions = All_Positions[cell_type,cluster,:,num,:]
+                    
+                    index = np.where(np.isnan(Positions[:,0]) == False)[0]
+                    Positions = Positions[index]
+                    
+                    if len(Positions)!=0:
+        
+                        z = np.repeat(np.arange(0,len(Positions)), len(Positions))
+                        c = np.array([np.arange(0,len(Positions)) for n in range(len(Positions))]).flatten()
+                        Distance_vectors = (Positions[z] - Positions[c])
+                        Distance_vectors_pairs = Distance_vectors[z!=c]
+                        n_pairs=len(Distance_vectors_pairs)
+                        
+                        for n,q in enumerate(binsq):
+                            
+                            for m,theta in enumerate(binstheta):
+                            
+                                qvector = q*np.array([np.cos(theta),np.sin(theta)])
+                                repeated_qvector = np.repeat(qvector.reshape(1,-1), axis = 0, repeats = n_pairs)
+                                products = np.sum(np.multiply(repeated_qvector,Distance_vectors_pairs), axis = 1)
+                                structure_factor[cell_type,cluster,num,n,m] = 1+(1/n_pairs)*np.sum(np.exp(-1j*products)) 
+                            
+    structure_factor[structure_factor == 0] = np.nan 
+    
+    return structure_factor        
+    
+    
