@@ -23,21 +23,26 @@ class Cell_sheet:
         
         
     def initialize_positions(self):
-        
+        '''
+        Initialize particles at random positions within a square of length.
+        '''
         x = np.random.uniform(0, self.length, size = self.number_of_particles)
         y = np.random.uniform(0, self.length, size = self.number_of_particles)
         self.positions = np.hstack((x.reshape(-1,1), y.reshape(-1,1)))
 
         
     def initialize_velocities(self):
-
-
+        '''
+        Initialize random particle velocities drawn from a normal distribution.
+        '''
         self.velocities = np.random.normal(0,1,size = (self.number_of_particles,2))
         self.velocities = self.v0*self.velocities/np.linalg.norm(self.velocities, axis = 1)[:,None]
                 
     
     def stack(self, recorded_list):
-        
+        '''
+        Helper function to stack arrays of positions/velocities with a changing number of particles
+        '''
         length = self.number_of_particles
         Trajectory = np.zeros((len(recorded_list),length,2))
         for t,positions in enumerate(recorded_list):
@@ -49,7 +54,9 @@ class Cell_sheet:
     
     
     def plot(self, elev = 0, azimuth = 0, factor = 1.):
-        
+        '''
+        Create a simple plot to display positions and velocities of particles
+        '''
         fig = plt.figure(figsize=(8,8))
         ax = fig.add_subplot(111)
         
@@ -75,7 +82,9 @@ class Cell_sheet:
                            
                     
     def cell_division(self):
-        
+        '''
+        Crude implementation of cell division. A random number of cells divide according to a division rate. New cells are added randomly in the box of length. 
+        '''
         p = np.random.uniform(0,1, size = self.number_of_particles)
         n_divisions = len(np.where(p < self.rate)[0])
         new_positions = np.hstack((np.random.uniform(0,self.length, size = (n_divisions,1)), np.random.uniform(0,self.length, size = (n_divisions,1))))
@@ -86,7 +95,9 @@ class Cell_sheet:
         
 
     def find_distances(self, boundary_condition):
-        
+        '''
+        Compute relative distances and relative velocities between all particles. Distances in a system with periodic boundary conditions are implemented here.
+        '''
         if boundary_condition != 'periodic':
             self.Distance_vectors = (self.positions[self.r] - self.positions[self.c]).reshape(self.number_of_particles,self.number_of_particles,2)
         
@@ -101,7 +112,9 @@ class Cell_sheet:
            
     
     def Forces(self):
-
+        '''
+        Compute all interactions between cells using interaction kernels that are defined outside of this class
+        '''
         Fradial = lambda r : sum( self.kernels[i](r) * self.params[0][i]   for i in range(len(self.kernels)) )
         force_function = Fradial(self.Distances)
         Force_contributions = -force_function[:,:,None]*self.Distance_vectors
@@ -116,7 +129,9 @@ class Cell_sheet:
         
 
     def boundary(self):
-        
+        '''
+        Simple implementation of a reflective boundary condition
+        '''
         index_above = np.where(self.positions[:,1]>self.length)[0]
         index_below = np.where(self.positions[:,1]<0)[0]
         index_positive_polarities = np.where(self.velocities[:,1]>0)[0]
@@ -139,7 +154,9 @@ class Cell_sheet:
          
             
     def boundary_force(self):
-        
+        '''
+        Simple implementation of a boundary force
+        '''
         Forces = np.zeros((self.number_of_particles, 2))
         
         index_above = np.where(self.positions[:,1]>self.length)[0]
@@ -156,7 +173,9 @@ class Cell_sheet:
     
     
     def propulsion(self, propulsion):
-
+        '''
+        Implementation of the single cell behavior
+        '''
         if propulsion == 'friction':
             return -self.gamma*self.velocities
         
@@ -168,7 +187,9 @@ class Cell_sheet:
         
     
     def propagate(self, timesteps, timedelta, delta, propulsion, boundary_condition, reproduce, log = False):
-        
+        '''
+        Euler-maruyama forward integration of the underdamped Langevin equation
+        '''
         self.Trajectory_list = []
         self.Velocity_list = []
 
