@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from IPython.display import clear_output
+from collections import Counter
 
 class Cell_sheet:
     
@@ -81,19 +82,91 @@ class Cell_sheet:
         plt.close(fig)   
                            
                     
-    def cell_division(self):
+    def cell_division_v1(self):
         '''
-        Crude implementation of cell division. A random number of cells divide according to a division rate. New cells are added randomly in the box of length. 
+        Crude implementation of cell division. A random number of cells divide according to a division rate. New cells are added only if the dividing cell has one nearest
+        neighbor. 
         '''
         p = np.random.uniform(0,1, size = self.number_of_particles)
-        n_divisions = len(np.where(p < self.rate)[0])
-        new_positions = np.hstack((np.random.uniform(0,self.length, size = (n_divisions,1)), np.random.uniform(0,self.length, size = (n_divisions,1))))
-        self.positions = np.vstack((self.positions, new_positions))
-        new_velocities = np.random.normal(0,1,size = (n_divisions,2))
-        self.velocities = np.vstack((self.velocities, new_velocities))
-        self.number_of_particles += n_divisions
+        dividing = np.where(p < self.rate)[0]
+        n_divisions = len(dividing)
+        #new_positions = np.hstack((np.random.uniform(0,self.length, size = (n_divisions,1)), np.random.uniform(0,self.length, size = (n_divisions,1))))
+        random_vectors = np.random.normal(0,1,size=(n_divisions,2))
+        new_positions = self.positions[dividing] + 2*self.radius_of_cell*random_vectors/np.linalg.norm(random_vectors, axis = 1)[:,None]
         
+        for new_position in new_positions:
+            all_distances = self.positions-np.repeat(new_position.reshape(1,-1), axis = 0, repeats = self.number_of_particles)
+            neighbors = np.where(np.linalg.norm(all_distances, axis = 1) < 4*self.radius_of_cell)[0]
+            
+            if len(neighbors) <= 2:
+        
+                self.positions = np.vstack((self.positions, new_position))
+                new_velocities = np.random.normal(0,1,size = (1,2))
+                self.velocities = np.vstack((self.velocities, new_velocities))
+                self.number_of_particles += 1
+        
+        
+    def cell_division_v2(self):
+        '''
+        Crude implementation of cell division. A random number of cells divide according to a division rate. New cells are added away from all nearest neighbors
+        '''
+        #max_neighbors = int(np.random.normal(3,3))
+        max_neighbors = 3
+        nearest_neighbor_distance = 2*self.radius_of_cell
+        
+        p = np.random.uniform(0,1, size = self.number_of_particles)
+        dividing = np.where(p < self.rate)[0]
+        
+        for dividing_cell in dividing:
+            
+            neighbors1 = np.where(self.Distances[dividing_cell] > 0)[0]
+            neighbors2 = np.where(self.Distances[dividing_cell] < nearest_neighbor_distance)[0]
+            neighbors = np.intersect1d(neighbors1,neighbors2)
 
+            if len(neighbors) <= max_neighbors:
+                
+                if len(neighbors) > 0:
+                    vector = np.zeros(2)
+                    for neighbor in neighbors:
+                        vector += self.Distance_vectors[dividing_cell,neighbor]/max_neighbors
+                else:
+                    vector = np.random.normal(0,1,size=(2))
+                     
+                new_position = self.positions[dividing_cell] + 2*self.radius_of_cell*vector/np.linalg.norm(vector)
+                self.positions = np.vstack((self.positions, new_position))
+                new_velocities = np.random.normal(0,1,size = (1,2))
+                self.velocities = np.vstack((self.velocities, new_velocities))
+                self.number_of_particles += 1
+                
+                
+    def cell_division_v3(self):
+        '''
+        Crude implementation of cell division. A random number of cells divide according to a division rate. New cells are only added if the mother cell has less than a
+        certain number of nearest 
+        '''
+        
+        max_neighbors = 3
+        nearest_neighbor_distance = 2*self.radius_of_cell
+        
+        vectors = np.random.normal(0,1,size=(self.number_of_particles,2))
+        new_position = self.positions + 2*self.radius_of_cell*vectors/np.linalg.norm(vectors, axis = 1)[:,None]
+        
+        p = np.random.uniform(0,1, size = self.number_of_particles)
+        dividing = np.where(p < self.rate)[0]
+                    
+        neighbors = list(np.where(self.Distances < nearest_neighbor_distance)[0])
+        nn = np.array(list(dict(sorted(Counter(neighbors).items())).values())) #determine the number of nearest neighbors for each particle        
+        free_particles = np.where(nn - 1 <=max_neighbors) #ignore the particle itself when determining the number of nearest neighbors
+
+        free_dividing = np.intersect1d(dividing, free_particles) #only free and randomly selected cells divide
+        n_dividing = len(free_dividing)
+        
+        self.positions = np.vstack((self.positions, new_position[free_dividing]))
+        new_velocities = np.random.normal(0,1,size = (n_dividing,2))
+        self.velocities = np.vstack((self.velocities, new_velocities))
+        self.number_of_particles += n_dividing
+        
+                
     def find_distances(self, boundary_condition):
         '''
         Compute relative distances and relative velocities between all particles. Distances in a system with periodic boundary conditions are implemented here.
@@ -203,7 +276,7 @@ class Cell_sheet:
             
             self.r = np.repeat(np.arange(0,self.number_of_particles), self.number_of_particles)
             self.c = np.array([np.arange(0,self.number_of_particles) for n in range(self.number_of_particles)]).flatten()                
-                        
+
             if boundary_condition == 'velocity_reflection':
                 
                 self.find_distances(boundary_condition)
@@ -226,17 +299,17 @@ class Cell_sheet:
                 self.velocities_new = self.velocities + (self.propulsion(propulsion) + self.Forces() + Noise + self.boundary_force())*timedelta
                 self.velocities = self.velocities_new 
                 
-            
+                
             if (t%(timesteps/delta)) == 0:
                 self.Trajectory_list.append(self.positions)
                 self.Velocity_list.append(self.velocities)
-            
+
             self.positions_new = self.positions + timedelta*self.velocities
             self.positions = self.positions_new
             
             if t < timesteps-1:
                 if reproduce:
-                    self.cell_division()
+                    self.cell_division_v3()
         
         self.Trajectory = self.stack(self.Trajectory_list)    
         self.Velocity = self.stack(self.Velocity_list)   
