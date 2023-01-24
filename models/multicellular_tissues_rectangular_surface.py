@@ -54,7 +54,7 @@ class Cell_sheet:
         return Trajectory
     
     
-    def plot(self, elev = 0, azimuth = 0, factor = 1.):
+    def plot(self, factor = 1.):
         '''
         Create a simple plot to display positions and velocities of particles
         '''
@@ -146,7 +146,7 @@ class Cell_sheet:
         '''
         
         max_neighbors = 3
-        nearest_neighbor_distance = 2*self.radius_of_cell
+        nearest_neighbor_distance = 4.5*self.radius_of_cell
         
         vectors = np.random.normal(0,1,size=(self.number_of_particles,2))
         new_position = self.positions + 2*self.radius_of_cell*vectors/np.linalg.norm(vectors, axis = 1)[:,None]
