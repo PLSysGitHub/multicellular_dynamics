@@ -1,12 +1,13 @@
 import numpy as np
 from collections import Counter
 from scipy.spatial import Delaunay
+from scipy.spatial.qhull import QhullError
 
-def compute_correlation_function(Realizations,Timesteps,bins,All_Positions,Vector_field,dr_corr,length):
+def compute_correlation_function(N,Realizations,Timesteps,bins,All_Positions,Vector_field,dr_corr,length):
     
-    Correlations = np.zeros((2,Realizations,Timesteps,len(bins)))
+    Correlations = np.zeros((N,Realizations,Timesteps,len(bins)))
     
-    for cell_type in [0,1]:
+    for cell_type in range(N):
                 
         for cluster in range(Realizations):
                            
@@ -44,13 +45,36 @@ def compute_correlation_function(Realizations,Timesteps,bins,All_Positions,Vecto
     Correlations[Correlations == 0] = np.nan 
     
     return Correlations
-                
 
-def compute_MSD(Realizations,Timesteps,number_of_particles,Positions):
+
+def compute_autocorrelation(N,Realizations,Timesteps,Positions,Velocities):
     
-    MSD = np.zeros((2,Realizations,number_of_particles,Timesteps))
+    autocorrelation = np.zeros((N,Realizations,Timesteps))
     
-    for cell_type in [0,1]:
+    for cell_type in range(N):
+                
+        for cluster in range(Realizations):
+                        
+            for tau in np.arange(0, int(Timesteps), 1):
+                
+                products = []
+                
+                for num in np.arange(0, int(Timesteps-tau), 1):
+                    
+                    products.append(np.sum(np.multiply(Velocities[cell_type,cluster,:,num],Velocities[cell_type,cluster,:,num+tau]), axis = 1))
+                                
+                autocorrelation[cell_type,cluster,tau] = np.nanmean(np.array(products))
+                
+    autocorrelation[autocorrelation == 0] = np.nan 
+    
+    return autocorrelation
+             
+
+def compute_MSD(N,Realizations,Timesteps,Positions):
+    
+    MSD = np.zeros((N,Realizations,Timesteps))
+    
+    for cell_type in range(N):
                 
         for cluster in range(Realizations):
                         
@@ -62,18 +86,44 @@ def compute_MSD(Realizations,Timesteps,number_of_particles,Positions):
                     
                     distances_to_average.append(np.linalg.norm(Positions[cell_type,cluster,:,num]-Positions[cell_type,cluster,:,num+tau], axis = 1)**2)
                                 
-                MSD[cell_type,cluster,:,tau] = np.nanmean(np.array(distances_to_average), axis = 0)
+                MSD[cell_type,cluster,tau] = np.nanmean(np.array(distances_to_average))
                 
     MSD[MSD == 0] = np.nan 
     
     return MSD
-  
+
+
+def compute_straightness(N,Realizations,max_number,Timesteps,Positions,T):
+    
+    Straightness = np.zeros((N,Realizations,max_number,Timesteps))
+    
+    for cell_type in range(N):
+                
+        #for cluster in range(Realizations):
+        for cluster in [0]:
+            
+            for i in range(max_number):
+                
+                for t in range(Timesteps-(T+1)):
                     
-def structure_factor(Realizations,Timesteps,binsq,binstheta,All_Positions,length):
+                    distance = 0
+                    final_distance = np.linalg.norm(Positions[cell_type,cluster,i,t-T] - Positions[cell_type,cluster,i,t+T+1])
+                    
+                    for n,delta in enumerate(np.arange(-T,T+1,1)):
+                        
+                        distance += np.linalg.norm(Positions[cell_type,cluster,i,t+delta] - Positions[cell_type,cluster,i,t+delta+1])
+            
+                    Straightness[cell_type,cluster,i,t] = final_distance/distance
+                    
+    return Straightness
+            
+            
+                    
+def structure_factor(N,Realizations,Timesteps,binsq,binstheta,All_Positions,length):
     
-    structure_factor = np.zeros((2,Realizations,Timesteps,len(binsq),len(binstheta)))
+    structure_factor = np.zeros((N,Realizations,Timesteps,len(binsq),len(binstheta)))
     
-    for cell_type in [0,1]:
+    for cell_type in range(N):
         
         for cluster in range(Realizations):
                            
@@ -204,13 +254,18 @@ def configurational_fingerprint(Realizations,Timesteps,All_Positions,length):
             for num in np.arange(0, int(Timesteps), 1):
                 
                 Positions = All_Positions[cell_type,cluster,:,num,:]%length
-                index = np.where(np.isnan(Positions[:,0]) == False)[0]
+                index1 = np.where(np.isnan(Positions[:,0]) == False)[0]
+                index2 = np.where(np.isnan(Positions[:,1]) == False)[0]
+                index = np.intersect1d(index1, index2)
                 n_of_particles = len(index)
                 Positions = Positions[index]
                 
-                if len(Positions)!=0:
-    
-                    tri = Delaunay(Positions)
+                if len(Positions)>4:
+                    
+                    try:
+                        tri = Delaunay(Positions)
+                    except:
+                        print(Positions)
                     
                     all_areas = []
                     for i,simplex in enumerate(tri.simplices):
