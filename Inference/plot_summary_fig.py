@@ -63,7 +63,7 @@ class Plotter:
         if force_type == "g(r)r+h(r)dv":
             latex_force = r"g(|\Delta r|) \Delta r + h(|\Delta r|)\Delta v"
         
-        elif force_type == "g(r)r+h(r,|dv|)dv":
+        elif force_type == "g(r)r+h(r,dv)dv":
             latex_force = r"g(\Delta r) \Delta r + h(\Delta r, |\Delta v|)\Delta v"
         
         elif force_type == "g(dx,dv)":
@@ -101,7 +101,7 @@ class Plotter:
         if force_type == "g(r)r+h(r)dv":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-        elif force_type == "g(r)r+h(r,|dv|)dv":
+        elif force_type == "g(r)r+h(r,dv)dv":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
@@ -159,7 +159,7 @@ class Plotter:
         ax2.set_xlabel(r"$v$", fontsize=14)
         
         
-        if force_type == "g(r)r+h(r,|dv|)dv":
+        if force_type == "g(r)r+h(r,dv)dv":
             x_heatmap = np.linspace(0, 100, 100)
             y_heatmap = np.linspace(0, 100, 100)
         else:
@@ -194,7 +194,7 @@ class Plotter:
             ax3.set_xlabel(r"$|\Delta r|$", fontsize=14)
             ax4.set_ylabel(r"$h(|\Delta r|)$", fontsize=14)
             ax4.set_xlabel(r"$|\Delta r|$", fontsize=14)
-        elif force_type == "g(r)r+h(r,|dv|)dv":
+        elif force_type == "g(r)r+h(r,dv)dv":
             ax3.set_ylabel(r"$g(|\Delta r|)\Delta r$", fontsize=14)
             ax3.set_xlabel(r"$|\Delta r|$", fontsize=14)
             ax4.set_ylabel(r"$|\Delta v|$", fontsize=14)
@@ -422,7 +422,7 @@ class Plotter:
             self.plot_line(ax4, data['x4'], data['functions_kernel2'], data['coef_kernel2'], color=colors[15])
             self.plot_line(ax4, data['x4'], data['functions_kernel2'], data['coef_kernel2_mem'], color=colors[85])
 
-        elif force_type == "g(r)r+h(r,|dv|)dv":
+        elif force_type == "g(r)r+h(r,dv)dv":
             self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1'], multiply=data['x3'], color=colors[15])
             self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1_mem'], multiply=data['x3'], color=colors[85])
             

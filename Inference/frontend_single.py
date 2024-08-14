@@ -107,7 +107,7 @@ if force_type == "g(r)r+h(r)dv":
         'kernels_alignment': kernels_2
     }
 
-elif force_type == "g(r)r+h(r,|dv|)dv":
+elif force_type == "g(r)r+h(r,dv)dv":
 
     size = 20
     N = 6
