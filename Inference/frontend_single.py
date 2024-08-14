@@ -10,12 +10,13 @@ from plot_summary_fig import Plotter
 from infer_simulate import InferencePerformer
 import SIFI_bases
 
-base_path = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
+base_path = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
 os.chdir(base_path)
 path_to_rep =  base_path + 'multicellular_dynamics/Inference'
 sys.path.append(path_to_rep)
 path_to_ULI = base_path + 'multicellular_dynamics/Inference/SIFI_markov_memory_v0.3.1/'
 sys.path.append(path_to_ULI)
+
 
 #############################################################################################################################
 #                                           Data loading and processing
@@ -73,20 +74,23 @@ def kernel_function_2(r0):
 def kernel_function(r0, v0, sigma_r, sigma_v):
     return lambda r, v: np.exp((-(r - r0) ** 2) / (2 * sigma_r) - ((v - v0) ** 2) / (2 * sigma_v))
 
+def kernel_function_3d(r0, vij0, vi0, sigma_r, sigma_vij, sigma_vi):
+    return lambda r, vij, vi: np.exp((-(r - r0) ** 2) / (2 * sigma_r) - ((vij - vij0) ** 2) / (2 * sigma_vij)- ((vi - vi0) ** 2) / (2 * sigma_vi))
+
 
 single_cell_order = 1
-force_type = "g(r)r + h(r,|dv|)dv"
+force_type = "g(dx,vij,vi)"
 cell_type = 'MCF10A'    
 dim = 1
 
 N_particles = 7
 oversample = 30
-repeats = 30
+repeats = 3
 
-                                    
-if force_type == "g(r)r + h(r)dv":
+             
+if force_type == "g(r)r+h(r)dv":
     
-    N = 4
+    N = 6
     
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
           
@@ -103,10 +107,10 @@ if force_type == "g(r)r + h(r)dv":
         'kernels_alignment': kernels_2
     }
 
-elif force_type == "g(r)r + h(r,|dv|)dv":
+elif force_type == "g(r)r+h(r,|dv|)dv":
 
     size = 20
-    N = 4
+    N = 6
     Npts_1 = 12
     
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
@@ -133,6 +137,8 @@ elif force_type == "g(r)r + h(r,|dv|)dv":
 elif force_type == "g(dx,dv)":
     
     N = 4
+    size = 40
+
     
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
       
@@ -148,6 +154,95 @@ elif force_type == "g(dx,dv)":
     kernels_2 = [kernel_function(r0, v0, sigma_r, sigma_v) for r0, sigma_r in zip(r0_list, r_sigma_list) for v0, sigma_v in zip(v0_list, v_sigma_list)]
     basis = {
         'type': 'twocell_general_basis_tom',
+        'dim': dim,
+        'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+        'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+        'kernels': kernels_2,
+        'kernels_cohesion': kernels_1,
+        'kernels_alignment': kernels_2
+    }
+    
+elif force_type == "g(dx,vi-vj,vi+vj)":
+    
+    N = 4
+    size = 40
+
+    print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
+      
+         
+    xmax = 1.5 * size
+    vmax = 2.5 * size
+    sigma = size * size / N
+    r0_list = np.linspace(-xmax, xmax, N)
+    r_sigma_list = np.ones(N) * sigma
+    v0_list = np.linspace(-vmax, vmax, N)
+    v_sigma_list = np.ones(N) * sigma
+    kernels_1 = [kernel_function(r0, v0, sigma_r, sigma_v) for r0, sigma_r in zip(r0_list, r_sigma_list) for v0, sigma_v in zip(v0_list, v_sigma_list)]
+    kernels_2 = [kernel_function(r0, v0, sigma_r, sigma_v) for r0, sigma_r in zip(r0_list, r_sigma_list) for v0, sigma_v in zip(v0_list, v_sigma_list)]
+    basis = {
+        'type': 'towcell_general_basis_chase',
+        'dim': dim,
+        'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+        'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+        'kernels_cohesion': kernels_1,
+        'kernels_alignment': kernels_2,
+        'kernels_vij': kernels_1,
+        'kernels_plus': kernels_2
+    }
+
+
+elif force_type == "g(dx,vij,vi)":
+    
+    N = 2
+    size = 40
+
+    
+    print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
+      
+    xmax = 1.5 * size
+    vijmax = 2.5 * size
+    vimax = 1.25 * size
+    sigma = size * size / N
+    r0_list = np.linspace(-xmax, xmax, N)
+    r_sigma_list = np.ones(N) * sigma
+    vij0_list = np.linspace(-vijmax, vijmax, N)
+    vij_sigma_list = np.ones(N) * sigma
+    vi0_list = np.linspace(-vimax, vimax, N)
+    vi_sigma_list = np.ones(N) * sigma * 0.5
+    kernels_1 = []
+    kernels_2 = [kernel_function_3d(r0, vij0, vi0, sigma_r, sigma_vij, sigma_vi) for r0, sigma_r in zip(r0_list, r_sigma_list) for vij0, sigma_vij in zip(vij0_list, vij_sigma_list) for vi0, sigma_vi in zip(vi0_list, vi_sigma_list)]
+    basis = {
+        'type': 'twocell_general_basis_bram',
+        'dim': dim,
+        'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+        'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+        'kernels': kernels_2,
+        'kernels_cohesion': kernels_1,
+        'kernels_alignment': kernels_2
+    }
+
+elif force_type == "g(dx,vj,vi)":
+    
+    N = 2
+    size = 40
+
+    
+    print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
+      
+    xmax = 1.5 * size
+    vjmax = 2.5 * size
+    vimax = 1.25 * size
+    sigma = size * size / N
+    r0_list = np.linspace(-xmax, xmax, N)
+    r_sigma_list = np.ones(N) * sigma
+    vj0_list = np.linspace(-vjmax, vjmax, N)
+    vj_sigma_list = np.ones(N) * sigma
+    vi0_list = np.linspace(-vimax, vimax, N)
+    vi_sigma_list = np.ones(N) * sigma * 0.5
+    kernels_1 = []
+    kernels_2 = [kernel_function_3d(r0, vj0, vi0, sigma_r, sigma_vj, sigma_vi) for r0, sigma_r in zip(r0_list, r_sigma_list) for vj0, sigma_vj in zip(vj0_list, vj_sigma_list) for vi0, sigma_vi in zip(vi0_list, vi_sigma_list)]
+    basis = {
+        'type': 'twocell_general_basis_vj_vi',
         'dim': dim,
         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
         'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
