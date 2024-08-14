@@ -1,0 +1,120 @@
+import numpy as np
+
+class Multicellular_data:
+    def __init__(self, Data_array, deltat, tau_inf, factor):
+        
+        self.Data_array = Data_array
+        self.N_part = self.Data_array.shape[0]
+        self.timesteps = self.Data_array.shape[1]
+        self.max_number_of_cells = self.Data_array.shape[2]
+        self.preprocess_data()
+        self.deltat = deltat
+        self.time_exp_list = np.arange(0, self.timesteps * self.deltat, self.deltat)
+        self.tau_inf = tau_inf
+        self.factor = factor
+        self.calculate_velocities()
+        
+        
+    def calculate_velocities(self):
+        self.Velocity_array = np.zeros((self.N_part, self.timesteps, self.max_number_of_cells, 1))
+        for k in range(self.N_part):
+            for t in range(1, self.timesteps-1):
+                self.Velocity_array[k, t, :, 0] = (self.Data_array[k, t+1, :, 0] - self.Data_array[k, t, :, 0]) / self.deltat
+        self.Velocity_array[self.Velocity_array == 0] = np.nan
+    
+
+    def preprocess_data(self):
+        self.Data_array[self.Data_array == 0] = np.nan
+        self.Data_array -= np.nanmin(self.Data_array)
+        self.Data_array = np.append(self.Data_array, -self.Data_array + np.nanmax(self.Data_array), axis=0)
+
+
+    def calculate_memory_effect(self):
+        max_memory_steps = 10 * int(self.tau_inf / self.deltat)
+        memory_kernel_values_cutoff = np.exp(-np.arange(max_memory_steps) * self.deltat / self.tau_inf)
+
+        self.memory_effect = np.zeros_like(self.Velocity_array)
+        
+        for experiment in range(self.N_part):
+            for timepoint in range(1, self.timesteps):
+                start_index = max(0, timepoint - len(memory_kernel_values_cutoff))
+                end_index = timepoint
+                velocities_slice = self.Velocity_array[experiment, start_index:end_index, :, 0]
+                memory_kernel_slice = memory_kernel_values_cutoff[:end_index - start_index]
+    
+                memory_kernel_slice = memory_kernel_slice[::-1]
+                memory_kernel_slice = memory_kernel_slice.reshape(len(memory_kernel_slice), 1)
+    
+                self.memory_effect[experiment, timepoint, :, 0] = self.factor * np.nansum(velocities_slice * memory_kernel_slice * self.deltat, axis=0)
+    
+                self.memory_effect[experiment, 0, :, 0] = 0
+                self.memory_effect[experiment, 1, :, 0] = 0
+
+
+    def process_data_windows(self):
+        transformed_data = []
+
+        for exp in range(self.N_part):
+            for timepoint in range(self.timesteps - 3):
+                window = self.Data_array[exp, timepoint:timepoint+4, :, 0:1]
+                transformed_data.append(window)
+
+        self.transformed_data_array = np.array(transformed_data)
+        self.processed_data = []
+
+        for window in self.transformed_data_array:
+            valid_cells = []
+
+            for cell_idx in range(window.shape[1]):
+                cell_data = window[:, cell_idx, :]
+
+                if not np.isnan(cell_data).any():
+                    valid_cells.append(cell_data)
+
+            if valid_cells:
+                processed_window = np.stack(valid_cells, axis=1)
+                self.processed_data.append(processed_window)
+
+
+    def process_data_windows_memory(self):
+        transformed_data_mem = []
+
+        for exp in range(self.N_part):
+            for timepoint in range(self.timesteps - 3):
+                window = self.memory_effect[exp, timepoint:timepoint+4, :, :]
+                transformed_data_mem.append(window)
+
+        self.transformed_data_mem_array = np.array(transformed_data_mem)
+        self.processed_data_mem = []
+        i = 0
+
+        for window in self.transformed_data_array:
+            valid_cells = []
+            window_mem = self.transformed_data_mem_array[i]
+
+            for cell_idx in range(window.shape[1]):
+                cell_data = window[:, cell_idx, :]
+                cell_data_mem = window_mem[:, cell_idx, :]
+
+                if not np.isnan(cell_data).any():
+                    valid_cells.append(cell_data_mem)
+
+            if valid_cells:
+                processed_window = np.stack(valid_cells, axis=1)
+                self.processed_data_mem.append(processed_window)
+            i += 1
+    
+    
+    def convert_data_to_ULI(self):
+        self.calculate_memory_effect()
+        self.process_data_windows()
+        self.process_data_windows_memory()
+
+        self.T_data = np.array([np.array([self.deltat * j for j in range(len(self.processed_data[0]))]) for _ in range(len(self.processed_data))])
+        self.boundary_centre = np.nanmax(self.Data_array) / 2
+
+        self.processed_data_mem_zero = []
+        for mem in self.processed_data_mem:
+            self.processed_data_mem_zero.append(np.zeros_like(mem))
+
+        return self.processed_data, self.processed_data_mem, self.T_data, self.boundary_centre, self.processed_data_mem_zero

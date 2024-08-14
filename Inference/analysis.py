@@ -1,0 +1,117 @@
+import numpy as np
+
+class StatisticCalculator():
+    def __init__(self, Multicellular_data):
+        self.__dict__.update(Multicellular_data.__dict__)
+        
+    def velocity_autocorrelation(self):
+        self.autocorrelation = np.zeros((self.N_part, self.timesteps))
+        for k in range(self.N_part):
+            for tau in range(self.timesteps):
+                products = [self.Velocity_array[k, t, :, 0] * self.Velocity_array[k, t+tau, :, 0] for t in range(self.timesteps-tau)]
+                self.autocorrelation[k, tau] = np.nanmean(np.array(products))
+        
+        self.autocorrelation_results = [np.arange(self.timesteps)*self.deltat, self.autocorrelation]
+        return self.autocorrelation_results
+    
+    def calculate_velocity_correlation_vs_distance(self, bins):
+        distances = []
+        correlations = []
+        for t in range(self.timesteps):
+            for exp in range(self.N_part):
+                for i in range(self.max_number_of_cells):
+                    for j in range(i + 1, self.max_number_of_cells):
+                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                        valid_mask = ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0])
+                        distances.extend(dist[valid_mask])
+                        correlations.extend((self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])[valid_mask])
+
+        distances = np.array(distances)
+        correlations = np.array(correlations)
+        
+        dbin = np.diff(bins)[0]
+        bin_means = np.zeros_like(bins[:-1])
+        bin_sems = np.zeros_like(bins[:-1])
+
+        for k in range(len(bins) - 1):
+            mask = (distances >= bins[k]) & (distances < bins[k + 1])
+            bin_means[k] = np.nanmean(correlations[mask])
+            bin_sems[k] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
+
+        self.velocity_correlation = [bins[:-1]+dbin/2, bin_means, bin_sems]
+        return self.velocity_correlation
+    
+    def calculate_distance_distribution(self, bins):
+ 
+        def P0(x, data_full):
+            a = -2 * np.nanmax(data_full)**(-2)
+            b = 2 / np.nanmax(data_full)
+            return a * x + b
+
+       
+        distances = []
+
+        for t in range(self.timesteps):
+            for exp in range(self.N_part):
+                for i in range(self.max_number_of_cells):
+                    for j in range(i + 1, self.max_number_of_cells):
+                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                        distances.extend(dist[~np.isnan(dist)])
+
+        distances = np.array(distances)
+
+        hist, bin_edges = np.histogram(distances, bins=bins, density=True)
+        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+        hist_sems = np.sqrt(hist) / np.sqrt(len(distances))
+
+        self.distance_distribution = [bin_centers, hist / P0(bin_centers, self.Data_array), hist_sems / P0(bin_centers, self.Data_array)]
+        return self.distance_distribution
+    
+    def calculate_velocity_pdf(self, bins):
+        vel_data = np.abs(self.Velocity_array.flatten())
+        vel_data = vel_data[~np.isnan(vel_data)]
+
+        hist, bin_edges = np.histogram(vel_data, bins=bins, density=True)
+        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+        hist_sems = np.sqrt(hist) / np.sqrt(len(vel_data))
+
+        self.velocity_pdf = [bin_centers, hist, hist_sems]
+        return self.velocity_pdf
+    
+    def calculate_sliding_statistics(self, distance_threshold=30):
+
+        sliding_events_sum, total_proximity_time, sliding_events, proximity_times = self.calculate_sliding_and_proximity(distance_threshold)
+        sliding_frequency = np.sum(sliding_events_sum) / np.sum(total_proximity_time)
+        total_sliding_events = np.sum(sliding_events_sum)
+        total_proximity_times = np.sum(total_proximity_time)
+        dots = np.sum(sliding_events, axis=-1) / np.sum(proximity_times, axis=(-1, -2))
+
+        self.sliding_statistics = [sliding_frequency, total_sliding_events, total_proximity_times, dots]
+        return self.sliding_statistics
+    
+    def calculate_sliding_and_proximity(self, distance_threshold=30):
+        sliding_events = np.zeros((self.N_part, self.timesteps-1), dtype=int)
+        proximity_times = np.zeros((self.N_part, self.max_number_of_cells, self.max_number_of_cells))
+
+        for exp in range(self.N_part):
+            for t in range(1, self.timesteps):
+                
+                positions_prev = self.Data_array[exp, t-1, :, 0]
+                positions_curr = self.Data_array[exp, t, :, 0]
+
+                for i in range(self.max_number_of_cells):
+                    for j in range(i+1, self.max_number_of_cells):
+                        if (positions_prev[i] < positions_prev[j] and positions_curr[i] > positions_curr[j]) or \
+                           (positions_prev[i] > positions_prev[j] and positions_curr[i] < positions_curr[j]):
+                            sliding_events[exp, t-1] += 1
+
+                for i in range(self.max_number_of_cells):
+                    for j in range(i+1, self.max_number_of_cells):
+                        if abs(positions_curr[i] - positions_curr[j]) < distance_threshold:
+                            proximity_times[exp, i, j] += 1/6
+                            proximity_times[exp, j, i] += 1/6
+
+        total_proximity_time = np.sum(proximity_times, axis=(1, 2)) / 2
+        sliding_events_sum = np.sum(sliding_events, axis=0)
+
+        return sliding_events_sum, total_proximity_time, sliding_events, proximity_times / 2
