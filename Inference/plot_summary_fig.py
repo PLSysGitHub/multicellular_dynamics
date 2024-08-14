@@ -71,14 +71,11 @@ class Plotter:
         
         elif force_type == "g(dx,vi-vj,vi+vj)":
             latex_force = r"g(\Delta x, v_{i} - v_{j}) + h(\Delta x, v_{i} + v_{j})"
-            print("huh")
             
         elif force_type == "g(dx,vij,vi)":
-            print("huh2")
             latex_force = r"g(\Delta x, \Delta v_{ij}, v_{i})"
         
         elif force_type == "g(dx,vj,vi)":
-            print("hih2")
             latex_force = r"g(\Delta x, v_{j}, v_{i})"
         
         fig.suptitle(rf"$\dot{{v}} = F(X,V) + {latex_force} + M(\tau = {self.tau}, \beta = {self.factor}) + \sigma \eta (t)$", fontsize=20)
@@ -441,7 +438,6 @@ class Plotter:
             self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], cmap='bwr')
             
         elif force_type == "g(dx,vij,vi)" or force_type == "g(dx,vj,vi)" :
-            print("test")
             self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], z_val = 0, cmap='bwr')
             self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], z_val = 30, cmap='bwr')
             self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], z_val = 60, cmap='bwr')

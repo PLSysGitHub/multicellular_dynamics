@@ -1,5 +1,13 @@
 import os
 import sys
+
+base_path = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
+os.chdir(base_path)
+path_to_rep =  base_path + 'multicellular_dynamics/Inference'
+sys.path.append(path_to_rep)
+path_to_ULI = base_path + 'multicellular_dynamics/Inference/SIFI_markov_memory_v0.3.1/'
+sys.path.append(path_to_ULI)
+
 import numpy as np
 import dill as pickle
 
@@ -9,14 +17,6 @@ from helper_functions import mkdir
 from plot_summary_fig import Plotter
 from infer_simulate import InferencePerformer
 import SIFI_bases
-
-base_path = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
-os.chdir(base_path)
-path_to_rep =  base_path + 'multicellular_dynamics/Inference'
-sys.path.append(path_to_rep)
-path_to_ULI = base_path + 'multicellular_dynamics/Inference/SIFI_markov_memory_v0.3.1/'
-sys.path.append(path_to_ULI)
-
 
 #############################################################################################################################
 #                                           Data loading and processing
