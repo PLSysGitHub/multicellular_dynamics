@@ -75,54 +75,86 @@ def kernel_function(r0, v0, sigma_r, sigma_v):
 
 
 single_cell_order = 1
-force_type = "g(dx,dv)"
+force_type = "g(r)r + h(r,|dv|)dv"
 cell_type = 'MCF10A'    
-N = 4
-
-xmax_inference = 80
 dim = 1
 
 N_particles = 7
 oversample = 30
 repeats = 30
 
-print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
-                   
+                                    
+if force_type == "g(r)r + h(r)dv":
+    
+    N = 4
+    
+    print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
+          
+    xmax_inference = 80
+    linspaced_values = np.linspace(1, xmax_inference, N)
+    kernels_1 = [kernel_function_2(r0) for r0 in linspaced_values]
+    kernels_2 = [kernel_function_2(r0) for r0 in linspaced_values]
+    basis = {
+        'type': 'twocell_cohesion_allignment_boundary',
+        'dim': dim,
+        'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+        'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+        'kernels_cohesion': kernels_1,
+        'kernels_alignment': kernels_2
+    }
+
+elif force_type == "g(r)r + h(r,|dv|)dv":
+
+    size = 20
+    N = 4
+    Npts_1 = 12
+    
+    print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
+      
+    linspaced_values = np.linspace(1, 80, Npts_1)
+    kernels_1 = [kernel_function_2(r0) for r0 in linspaced_values]
+    xmax = 3 * size
+    vmax = 5 * size
+    sigma = size * size / N
+    r0_list = np.linspace(0, xmax, N)
+    r_sigma_list = np.ones(N) * sigma
+    v0_list = np.linspace(0, vmax, N)
+    v_sigma_list = np.ones(N) * sigma
+    kernels_2 = [kernel_function(r0, v0, sigma_r, sigma_v) for r0, sigma_r in zip(r0_list, r_sigma_list) for v0, sigma_v in zip(v0_list, v_sigma_list)]
+    basis = {
+        'type': 'twocell_cohesion_allignment_basis_vij_extended',
+        'dim': dim,
+        'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+        'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+        'kernels_cohesion': kernels_1,
+        'kernels_alignment': kernels_2
+        }
                     
-# =============================================================================
-# linspaced_values = np.linspace(1, xmax_inference, Npts_1)
-# kernels_1 = [kernel_function_2(r0) for r0 in linspaced_values]
-# kernels_2 = [kernel_function_2(r0) for r0 in linspaced_values]
-# basis = {
-#     'type': 'twocell_cohesion_allignment_boundary',
-#     'dim': dim,
-#     'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-#     'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
-#     'kernels_cohesion': kernels_1,
-#     'kernels_alignment': kernels_2
-# }
-# =============================================================================
-
-
-size = 40
-xmax = 1.5 * size
-vmax = 2.5 * size
-sigma = size * size / N
-r0_list = np.linspace(-xmax, xmax, N)
-r_sigma_list = np.ones(N) * sigma
-v0_list = np.linspace(-vmax, vmax, N)
-v_sigma_list = np.ones(N) * sigma
-kernels_1 = []
-kernels_2 = [kernel_function(r0, v0, sigma_r, sigma_v) for r0, sigma_r in zip(r0_list, r_sigma_list) for v0, sigma_v in zip(v0_list, v_sigma_list)]
-basis = {
-    'type': 'twocell_general_basis_tom',
-    'dim': dim,
-    'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-    'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
-    'kernels': kernels_2,
-    'kernels_cohesion': kernels_1,
-    'kernels_alignment': kernels_2
-}
+elif force_type == "g(dx,dv)":
+    
+    N = 4
+    
+    print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
+      
+    size = 40
+    xmax = 1.5 * size
+    vmax = 2.5 * size
+    sigma = size * size / N
+    r0_list = np.linspace(-xmax, xmax, N)
+    r_sigma_list = np.ones(N) * sigma
+    v0_list = np.linspace(-vmax, vmax, N)
+    v_sigma_list = np.ones(N) * sigma
+    kernels_1 = []
+    kernels_2 = [kernel_function(r0, v0, sigma_r, sigma_v) for r0, sigma_r in zip(r0_list, r_sigma_list) for v0, sigma_v in zip(v0_list, v_sigma_list)]
+    basis = {
+        'type': 'twocell_general_basis_tom',
+        'dim': dim,
+        'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+        'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+        'kernels': kernels_2,
+        'kernels_cohesion': kernels_1,
+        'kernels_alignment': kernels_2
+    }
 
 
 Inference = InferencePerformer(Data_exp, basis, single_cell_order, dim)
