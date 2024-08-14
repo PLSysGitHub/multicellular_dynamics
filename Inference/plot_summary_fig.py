@@ -169,7 +169,7 @@ class Plotter:
                     'y_heatmap': y_heatmap
                 }
 
-        self.plot_forces(force_type, self.model_colors, ax2, ax3, ax4, ax42=None, **data)
+        self.plot_forces(force_type, self.model_colors, ax2, ax3, ax4, ax42, **data)
         
         if force_type == "g(r)r + h(r)dv":
             ax3.set_ylabel(r"$g(|\Delta r|)\Delta r$", fontsize=14)
@@ -316,6 +316,7 @@ class Plotter:
         ax.set_xlim(np.min(x), np.max(x))
 
     def plot_heatmap(self, ax, x, y, functions, coefficients, cmap='viridis'):
+        
         X, Y = np.meshgrid(x, y)
         Z = sum(c * f(X, Y) for f, c in zip(functions, coefficients))
 

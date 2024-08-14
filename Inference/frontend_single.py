@@ -75,10 +75,9 @@ def kernel_function(r0, v0, sigma_r, sigma_v):
 
 
 single_cell_order = 1
-force_type = "g(r)r + h(r)dv"
+force_type = "g(dx,dv)"
 cell_type = 'MCF10A'    
-Npts = np.arange(8,9)
-Npts_1 = Npts[0]
+N = 4
 
 xmax_inference = 80
 dim = 1
@@ -87,19 +86,44 @@ N_particles = 7
 oversample = 30
 repeats = 30
 
-print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {Npts_1} number of basis functions")
+print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
+                   
+                    
+# =============================================================================
+# linspaced_values = np.linspace(1, xmax_inference, Npts_1)
+# kernels_1 = [kernel_function_2(r0) for r0 in linspaced_values]
+# kernels_2 = [kernel_function_2(r0) for r0 in linspaced_values]
+# basis = {
+#     'type': 'twocell_cohesion_allignment_boundary',
+#     'dim': dim,
+#     'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+#     'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+#     'kernels_cohesion': kernels_1,
+#     'kernels_alignment': kernels_2
+# }
+# =============================================================================
 
-linspaced_values = np.linspace(1, xmax_inference, Npts_1)
-kernels_1 = [kernel_function_2(r0) for r0 in linspaced_values]
-kernels_2 = [kernel_function_2(r0) for r0 in linspaced_values]
+
+size = 40
+xmax = 1.5 * size
+vmax = 2.5 * size
+sigma = size * size / N
+r0_list = np.linspace(-xmax, xmax, N)
+r_sigma_list = np.ones(N) * sigma
+v0_list = np.linspace(-vmax, vmax, N)
+v_sigma_list = np.ones(N) * sigma
+kernels_1 = []
+kernels_2 = [kernel_function(r0, v0, sigma_r, sigma_v) for r0, sigma_r in zip(r0_list, r_sigma_list) for v0, sigma_v in zip(v0_list, v_sigma_list)]
 basis = {
-    'type': 'twocell_cohesion_allignment_boundary',
+    'type': 'twocell_general_basis_tom',
     'dim': dim,
     'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
     'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+    'kernels': kernels_2,
     'kernels_cohesion': kernels_1,
     'kernels_alignment': kernels_2
 }
+
 
 Inference = InferencePerformer(Data_exp, basis, single_cell_order, dim)
 
@@ -151,7 +175,7 @@ plot_results_directory = base_path + "inference_results/plot_results"
 mkdir(plot_results_directory)
 
 save = True
-identifyer = f'cell_type={cell_type}_force_type={force_type}_number_of_basis_functions={Npts}_single_cell_order={single_cell_order}'
+identifyer = f'cell_type={cell_type}_force_type={force_type}_number_of_basis_functions={N}_single_cell_order={single_cell_order}'
 
 if save:
     
@@ -199,4 +223,4 @@ plotter = Plotter(Experimental_statistics, Inference, Simulation_statistics_no, 
 save_path = plot_results_directory + f'/{cell_type}/order_{single_cell_order}/{force_type}'
 mkdir(save_path)
 
-plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_N_{Npts_1}.png', show = True)
+plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_N_{N}.png', show = True)
