@@ -4,10 +4,10 @@ class Multicellular_data:
     def __init__(self, Data_array, deltat, tau_inf, factor):
         
         self.Data_array = Data_array
+        self.preprocess_data()
         self.N_part = self.Data_array.shape[0]
         self.timesteps = self.Data_array.shape[1]
         self.max_number_of_cells = self.Data_array.shape[2]
-        self.preprocess_data()
         self.deltat = deltat
         self.time_exp_list = np.arange(0, self.timesteps * self.deltat, self.deltat)
         self.tau_inf = tau_inf
