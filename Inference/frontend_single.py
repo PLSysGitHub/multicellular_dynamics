@@ -1,7 +1,10 @@
 import os
 import sys
 
-base_path = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
+base_path_bram = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
+base_path_tom = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/"
+base_path = base_path_tom
+
 os.chdir(base_path)
 path_to_rep =  base_path + 'Inference'
 sys.path.append(path_to_rep)
@@ -26,13 +29,13 @@ import SIFI_bases
 #############################################################################################################################
 
 single_cell_order = 1
-force_type = "g(dx,vij,vi)"
+force_type = "g(r)r+h(r)dv"
 cell_type = 'MDA-MB-231'    
 dim = 1
 
 N_particles = 7
 oversample = 20
-repeats = 10
+repeats = 3
 
 
 #############################################################################################################################
@@ -309,6 +312,9 @@ mkdir(predicted_statistics_directory)
 plot_results_directory = base_path + "inference_results/plot_results" 
 mkdir(plot_results_directory)
 
+evaluation_directory = base_path + "inference_results/evaluation_results" 
+mkdir(evaluation_directory)
+
 save = True
 identifyer = f'cell_type={cell_type}_force_type={force_type}_number_of_basis_functions={N}_single_cell_order={single_cell_order}'
 
@@ -360,9 +366,13 @@ mkdir(save_path)
 
 plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_N_{N}.png', show = True)
 
+#############################################################################################################################
+#                                                            Evaluation
+#############################################################################################################################
+
 # Initialize the Evaluate class
 evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulation_statistics_mem, 
                       bins_vel_corr, bins_dis, bins_vel, save_path, N)
 
 # Perform the evaluation
-evaluation.evaluate()
+evaluation.evaluate(print_results = False)
