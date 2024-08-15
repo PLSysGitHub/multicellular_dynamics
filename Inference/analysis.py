@@ -6,13 +6,25 @@ class StatisticCalculator():
         
     def velocity_autocorrelation(self):
         self.autocorrelation = np.zeros((self.N_part, self.timesteps))
+        
         for k in range(self.N_part):
             for tau in range(self.timesteps):
-                products = [self.Velocity_array[k, t, :, 0] * self.Velocity_array[k, t+tau, :, 0] for t in range(self.timesteps-tau)]
+                products = [self.Velocity_array[k, t, :, 0] * self.Velocity_array[k, t+tau, :, 0] 
+                            for t in range(self.timesteps-tau)]
                 self.autocorrelation[k, tau] = np.nanmean(np.array(products))
         
-        self.autocorrelation_results = [np.arange(self.timesteps)*self.deltat, self.autocorrelation]
+        mean_statistic = np.nanmean(self.autocorrelation, axis=0)
+        std_statistic = np.nanstd(self.autocorrelation, axis=0)
+        sem_statistic = std_statistic / np.sqrt(self.autocorrelation.shape[0])
+        normalized_statistic = mean_statistic / mean_statistic[0]
+        normalized_sem = sem_statistic / mean_statistic[0]
+        
+        self.autocorrelation_results = [np.arange(self.timesteps)*self.deltat, 
+                                        normalized_statistic, 
+                                        normalized_sem]
+        
         return self.autocorrelation_results
+
     
     def calculate_velocity_correlation_vs_distance(self, bins):
         distances = []

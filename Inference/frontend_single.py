@@ -1,9 +1,9 @@
 import os
 import sys
 
-base_path = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
+base_path = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
 os.chdir(base_path)
-path_to_rep =  base_path + 'multicellular_dynamics/Inference'
+path_to_rep =  base_path + 'Inference'
 sys.path.append(path_to_rep)
 path_to_ULI = base_path + 'multicellular_dynamics/Inference/SIFI_markov_memory_v0.3.1/'
 sys.path.append(path_to_ULI)
@@ -16,13 +16,30 @@ from analysis import StatisticCalculator
 from helper_functions import mkdir
 from plot_summary_fig import Plotter
 from infer_simulate import InferencePerformer
+from evaluate_statistics import Evaluate
 import SIFI_bases
+
+
+
+#############################################################################################################################
+#                                                   Set Parameters 
+#############################################################################################################################
+
+single_cell_order = 1
+force_type = "g(dx,vij,vi)"
+cell_type = 'MDA-MB-231'    
+dim = 1
+
+N_particles = 7
+oversample = 20
+repeats = 10
+
 
 #############################################################################################################################
 #                                           Data loading and processing
 #############################################################################################################################
 
-data_path = base_path + "experimental_data/lanes_MCF10A/Data_full.npy"
+data_path = base_path + f"experimental_data/lanes_{cell_type}/Data_full.npy"
 Data_full_exp = np.load(data_path)
 deltat_exp = 1/6
 N_part = Data_full_exp.shape[0]
@@ -78,14 +95,6 @@ def kernel_function_3d(r0, vij0, vi0, sigma_r, sigma_vij, sigma_vi):
     return lambda r, vij, vi: np.exp((-(r - r0) ** 2) / (2 * sigma_r) - ((vij - vij0) ** 2) / (2 * sigma_vij)- ((vi - vi0) ** 2) / (2 * sigma_vi))
 
 
-single_cell_order = 1
-force_type = "g(dx,vij,vi)"
-cell_type = 'MCF10A'    
-dim = 1
-
-N_particles = 7
-oversample = 30
-repeats = 3
 
              
 if force_type == "g(r)r+h(r)dv":
@@ -133,10 +142,11 @@ elif force_type == "g(r)r+h(r,dv)dv":
         'kernels_cohesion': kernels_1,
         'kernels_alignment': kernels_2
         }
-                    
+
+
+
 elif force_type == "g(dx,dv)":
     
-    N = 4
     size = 40
 
     
@@ -164,11 +174,10 @@ elif force_type == "g(dx,dv)":
     
 elif force_type == "g(dx,vi-vj,vi+vj)":
     
-    N = 4
     size = 40
 
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
-      
+    N = 6      
          
     xmax = 1.5 * size
     vmax = 2.5 * size
@@ -193,12 +202,12 @@ elif force_type == "g(dx,vi-vj,vi+vj)":
 
 elif force_type == "g(dx,vij,vi)":
     
-    N = 2
     size = 40
+    N = 6
 
     
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
-      
+    
     xmax = 1.5 * size
     vijmax = 2.5 * size
     vimax = 1.25 * size
@@ -223,9 +232,8 @@ elif force_type == "g(dx,vij,vi)":
 
 elif force_type == "g(dx,vj,vi)":
     
-    N = 2
     size = 40
-
+    N = 6
     
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
       
@@ -351,3 +359,10 @@ save_path = plot_results_directory + f'/{cell_type}/order_{single_cell_order}/{f
 mkdir(save_path)
 
 plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_N_{N}.png', show = True)
+
+# Initialize the Evaluate class
+evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulation_statistics_mem, 
+                      bins_vel_corr, bins_dis, bins_vel, save_path, N)
+
+# Perform the evaluation
+evaluation.evaluate()

@@ -259,22 +259,21 @@ class Plotter:
         ax.set_xlim(0, 100)
 
         
-    def plot_auto_correlation(self, ax, autocorrelation_results, cell_type, color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3), yscale = 'log'):
-    
+    def plot_auto_correlation(self, ax, autocorrelation_results, cell_type, color, 
+                          ylabel='$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), 
+                          xlim=(0, 3), yscale='log'):
+
         ax.hlines(0, -100, 100, lw=2)
-        time_exp, statistic = autocorrelation_results
+        time_exp, normalized_statistic, normalized_sem = autocorrelation_results
     
-        mean_statistic = np.nanmean(statistic, axis=0)
-        std_statistic = np.nanstd(statistic, axis=0)
-        sem_statistic = std_statistic / np.sqrt(statistic.shape[0])
-        normalized_statistic = mean_statistic / mean_statistic[0]
-        normalized_sem = sem_statistic / mean_statistic[0]
         ax.plot(time_exp, normalized_statistic, lw=4, zorder=3, label=cell_type, color=color)
         ax.fill_between(time_exp, normalized_statistic - normalized_sem, normalized_statistic + normalized_sem, color=color, alpha=0.3)
+        
         if ylim:
             ax.set_ylim(ylim)
         if xlim:
             ax.set_xlim(xlim)
+            
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)
