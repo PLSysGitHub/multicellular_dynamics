@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.metrics import r2_score
+import sklearn.metrics 
 
 class Evaluate:
     def __init__(self, exp_statistics, sim_statistics_no_memory, sim_statistics_with_memory, bins_vel_corr, bins_dis, bins_vel, save_path, N):
@@ -52,25 +52,25 @@ class Evaluate:
             y_pred_log = np.log(y_pred[mask2])
 
             
-            self.r2_results[model]['Autocorrelation'] = r2_score(y_true_log, y_pred_log)
+            self.r2_results[model]['Autocorrelation'] = sklearn.metrics.r2_score(y_true_log, y_pred_log)
             
             # Velocity Correlation vs Distance
             y_true = self.exp_statistics.velocity_correlation[1]
             y_pred = sim_statistics.velocity_correlation[1]
             mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results[model]['Velocity Correlation'] = r2_score(y_true[mask], y_pred[mask])
+            self.r2_results[model]['Velocity Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
             
             # Distance Distribution
             y_true = self.exp_statistics.distance_distribution[1]
             y_pred = sim_statistics.distance_distribution[1]
             mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results[model]['Pair Correlation'] = r2_score(y_true[mask], y_pred[mask])
+            self.r2_results[model]['Pair Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
             
             # Velocity PDF
             y_true = self.exp_statistics.velocity_pdf[1]
             y_pred = sim_statistics.velocity_pdf[1]
             mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results[model]['Velocity Distribution'] = r2_score(y_true[mask], y_pred[mask])
+            self.r2_results[model]['Velocity Distribution'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
             
             # Sliding Stats
             y_true = self.exp_statistics.sliding_statistics[0]

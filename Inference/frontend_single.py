@@ -6,7 +6,7 @@ base_path_tom = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/"
 base_path = base_path_tom
 
 os.chdir(base_path)
-path_to_rep =  base_path + 'Inference'
+path_to_rep =  base_path + 'multicellular_dynamics/Inference'
 sys.path.append(path_to_rep)
 path_to_ULI = base_path + 'multicellular_dynamics/Inference/SIFI_markov_memory_v0.3.1/'
 sys.path.append(path_to_ULI)
@@ -376,3 +376,7 @@ evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulat
 
 # Perform the evaluation
 evaluation.evaluate(print_results = False)
+
+f = open(evaluation_directory + '/evaluation_' + identifyer +".pickle",'wb')
+pickle.dump(evaluation, f)
+f.close()
