@@ -42,8 +42,8 @@ class Evaluate:
                                          [self.sim_statistics_no_memory, self.sim_statistics_with_memory]):
             
             # Velocity Autocorrelation (Log-transformed)
-            y_true = self.exp_statistics.velocity_autocorrelation()[1]
-            y_pred = sim_statistics.velocity_autocorrelation()[1]
+            y_true = self.exp_statistics.autocorrelation_results[1]
+            y_pred = sim_statistics.autocorrelation_results[1]
             mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
             
             # Apply logarithmic transformation, handling non-positive values by masking
@@ -55,26 +55,26 @@ class Evaluate:
             self.r2_results[model]['Autocorrelation'] = r2_score(y_true_log, y_pred_log)
             
             # Velocity Correlation vs Distance
-            y_true = self.exp_statistics.calculate_velocity_correlation_vs_distance(self.bins_vel_corr)[1]
-            y_pred = sim_statistics.calculate_velocity_correlation_vs_distance(self.bins_vel_corr)[1]
+            y_true = self.exp_statistics.velocity_correlation[1]
+            y_pred = sim_statistics.velocity_correlation[1]
             mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
             self.r2_results[model]['Velocity Correlation'] = r2_score(y_true[mask], y_pred[mask])
             
             # Distance Distribution
-            y_true = self.exp_statistics.calculate_distance_distribution(self.bins_dis)[1]
-            y_pred = sim_statistics.calculate_distance_distribution(self.bins_dis)[1]
+            y_true = self.exp_statistics.distance_distribution[1]
+            y_pred = sim_statistics.distance_distribution[1]
             mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
             self.r2_results[model]['Pair Correlation'] = r2_score(y_true[mask], y_pred[mask])
             
             # Velocity PDF
-            y_true = self.exp_statistics.calculate_velocity_pdf(self.bins_vel)[1]
-            y_pred = sim_statistics.calculate_velocity_pdf(self.bins_vel)[1]
+            y_true = self.exp_statistics.velocity_pdf[1]
+            y_pred = sim_statistics.velocity_pdf[1]
             mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
             self.r2_results[model]['Velocity Distribution'] = r2_score(y_true[mask], y_pred[mask])
             
             # Sliding Stats
-            y_true = self.exp_statistics.calculate_sliding_statistics(distance_threshold=30)[0]
-            y_pred = sim_statistics.calculate_sliding_statistics(distance_threshold=30)[0]
+            y_true = self.exp_statistics.sliding_statistics[0]
+            y_pred = sim_statistics.sliding_statistics[0]
             self.r2_results[model]['Sliding Frequency'] = 1-(np.abs(y_true-y_pred))/y_true
 
             
@@ -113,7 +113,7 @@ class Evaluate:
         # Display the heatmap
         plt.close()
 
-    def evaluate(self):
+    def evaluate(self, print_results):
         """
         Perform the full evaluation process: calculate R², final scores, and plot the heatmap.
         """
@@ -121,6 +121,8 @@ class Evaluate:
         self.calculate_final_scores()
         self.plot_r2_heatmap()
         
-        print("Final Scores for Each Model:")
-        for model, scores in self.final_scores.items():
-            print(f"{model}: Mean R² = {scores['mean_r2']:.3f}, Min R² = {scores['min_r2']:.3f}")
+        if print_results:
+            
+            print("Final Scores for Each Model:")
+            for model, scores in self.final_scores.items():
+                print(f"{model}: Mean R² = {scores['mean_r2']:.3f}, Min R² = {scores['min_r2']:.3f}")
