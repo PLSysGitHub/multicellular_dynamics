@@ -5,7 +5,7 @@ import seaborn as sns
 import sklearn.metrics 
 
 class Evaluate:
-    def __init__(self, exp_statistics, sim_statistics_no_memory, sim_statistics_with_memory, bins_vel_corr, bins_dis, bins_vel, save_path, N):
+    def __init__(self, exp_statistics, sim_statistics_no_memory, sim_statistics_with_memory, save_path, N):
         """
         Initialize the Evaluate class.
 
@@ -13,16 +13,10 @@ class Evaluate:
         - exp_statistics: The experimental StatisticCalculator instance.
         - sim_statistics_no_memory: The simulated StatisticCalculator instance for the model without memory.
         - sim_statistics_with_memory: The simulated StatisticCalculator instance for the model with memory.
-        - bins_vel_corr: Bins for the velocity correlation vs distance calculation.
-        - bins_dis: Bins for the distance distribution calculation.
-        - bins_vel: Bins for the velocity PDF calculation.
         """
         self.exp_statistics = exp_statistics
         self.sim_statistics_no_memory = sim_statistics_no_memory
         self.sim_statistics_with_memory = sim_statistics_with_memory
-        self.bins_vel_corr = bins_vel_corr
-        self.bins_dis = bins_dis
-        self.bins_vel = bins_vel
         self.save_path = save_path
         self.N = N
         self.r2_results = {}
