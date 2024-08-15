@@ -636,11 +636,11 @@ def twocell_general_basis_v2(functions_single, boundary, kernels, dim):
         Nparticles = X.shape[0]
         Xij = -X + X[:, None]
         Vi = V[:, None]  # Expand V to Nparticles x 1 x dim
-        Vj = V[None, :]  # Expand V to 1 x Nparticles x dim
+        Vij = -V + V[:,None]
         np.einsum('iij->ij', Xij)[...] = np.inf
 
         # Apply each kernel function to Xij, Vi, and Vj
-        g_Rij_Vi_Vj = np.array([f(Xij, Vi, Vj) for f in kernels])
+        g_Rij_Vi_Vj = np.array([f(Xij, Vij, Vi) for f in kernels])
         
         # Combine the kernel index f and the spatial index m into a single function index a:
         f = np.einsum('fijm->fim', g_Rij_Vi_Vj)
@@ -669,7 +669,7 @@ def twocell_general_basis_v3(functions_single, boundary, kernels, dim):
         np.einsum('iij->ij', Xij)[...] = np.inf
 
         # Apply each kernel function to Xij, Vi, and Vj
-        g_Rij_Vi_Vj = np.array([f(Xij, Vi, Vj) for f in kernels])
+        g_Rij_Vi_Vj = np.array([f(Xij, Vj, Vi) for f in kernels])
         
         # Combine the kernel index f and the spatial index m into a single function index a:
         f = np.einsum('fijm->fim', g_Rij_Vi_Vj)
