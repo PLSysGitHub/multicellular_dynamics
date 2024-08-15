@@ -22,6 +22,7 @@ class InferencePerformer:
         self.timesteps = Multicellular_data.timesteps
         self.factor = Multicellular_data.factor
         self.tau_inf = Multicellular_data.tau_inf
+        self.rng = np.random.default_rng()
         
     def perform_inference(self):
         # Perform the inference for memory and without memory effects
@@ -135,7 +136,7 @@ class InferencePerformer:
 
                 memory_force = np.sum(v_memory_list[i-len(memory_effect_range):i][::-1] * memory_effect_range[:, None, None] * dt_sim, axis=0)
 
-                noise = np.random.normal(scale=noise_std, size=(N_particles, dim))
+                noise = self.rng.normal(scale=noise_std, size=(N_particles, dim))
 
                 acc = F_ansatz(pos_x, vel_x) + gamma_m * memory_force + noise
 
