@@ -122,11 +122,9 @@ class Plotter_model:
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vij,vi)":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
         elif force_type == "g(dx,vj,vi)":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
             
@@ -209,15 +207,19 @@ class Plotter_model:
             ax3.set_xlabel(r"$|\Delta r|$", fontsize=14)
             ax4.set_ylabel(r"$|\Delta v|$", fontsize=14)
             ax4.set_xlabel(r"$|\Delta r|$", fontsize=14)
+            ax4.set_title(rf"{self.cell_type}")
             if ax42:
                 ax42.set_ylabel(r"$|\Delta v|$", fontsize=14)
                 ax42.set_xlabel(r"$|\Delta r|$", fontsize=14)
+                ax42.set_title(r"model")
         elif force_type == "g(dx,dv)":
             ax4.set_ylabel(r"$\Delta v$", fontsize=14)
             ax4.set_xlabel(r"$\Delta x$", fontsize=14)
+            ax4.set_title(rf"{self.cell_type}")
             if ax42:
                 ax42.set_ylabel(r"$\Delta v$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)
+                ax42.set_title(r"model")
         elif force_type == "g(dx,vi-vj,vi+vj)":
             ax4.set_ylabel(r"$v_{i}-v_{j}$", fontsize=14)
             ax4.set_xlabel(r"$\Delta x$", fontsize=14)
@@ -225,27 +227,21 @@ class Plotter_model:
                 ax42.set_ylabel(r"$v_{i}+v_{j}$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)        
         elif force_type == "g(dx,vij,vi)":
-            ax3.set_title(r"$v_{i} = 0$")
-            ax3.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
             
-            ax4.set_title(r"$v_{i} = 30$")
+            ax4.set_title(rf"{self.cell_type}")
             ax4.set_ylabel(r"$\Delta v$", fontsize=14)
             ax4.set_xlabel(r"$\Delta x$", fontsize=14)
             if ax42:
-                ax42.set_title(r"$v_{i} = 60$")
+                ax42.set_title(r"model")
                 ax42.set_ylabel(r"$\Delta v$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)
         elif force_type == "g(dx,vj,vi)":
-            ax3.set_title(r"$v_{i} = 0$")
-            ax3.set_ylabel(r"$v_{j}$", fontsize=14)
-            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
             
-            ax4.set_title(r"$v_{i} = 30$")
+            ax4.set_title(rf"{self.cell_type}")
             ax4.set_ylabel(r"$v_{j}$", fontsize=14)
             ax4.set_xlabel(r"$\Delta x$", fontsize=14)
             if ax42:
-                ax42.set_title(r"$v_{i} = 60$")
+                ax42.set_title(r"model")
                 ax42.set_ylabel(r"$v_{j}$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)
                 

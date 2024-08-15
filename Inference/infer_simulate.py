@@ -11,11 +11,17 @@ import SIFI_bases
 class InferencePerformer:
     def __init__(self, Multicellular_data, basis, order, dim):
         
-        self.__dict__.update(Multicellular_data.__dict__)
+        self.processed_data = Multicellular_data.processed_data
+        self.T_data = Multicellular_data.T_data
+        self.processed_data_mem = Multicellular_data.processed_data_mem
+        self.processed_data_mem_zero = Multicellular_data.processed_data_mem_zero
         self.basis = basis
         self.order = order
         self.dim = dim
-        
+        self.deltat = Multicellular_data.deltat
+        self.timesteps = Multicellular_data.timesteps
+        self.factor = Multicellular_data.factor
+        self.tau_inf = Multicellular_data.tau_inf
         
     def perform_inference(self):
         # Perform the inference for memory and without memory effects
