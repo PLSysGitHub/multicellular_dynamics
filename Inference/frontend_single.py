@@ -371,8 +371,7 @@ plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_N_{N}.png', show =
 #############################################################################################################################
 
 # Initialize the Evaluate class
-evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulation_statistics_mem, 
-                      bins_vel_corr, bins_dis, bins_vel, save_path, N)
+evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulation_statistics_mem, save_path, N)
 
 # Perform the evaluation
 evaluation.evaluate(print_results = False)
