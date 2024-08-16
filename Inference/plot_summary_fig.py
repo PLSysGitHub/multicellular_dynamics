@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 from helper_functions import get_cell_type_index
+from analysis import compute_phase_space_coverage_2D, compute_phase_space_coverage_vij, compute_phase_space_coverage_vivj
 
 class Plotter:
     def __init__(self, StatisticCalculator, InferencePerformer, Simulation_statistics_no, Simulation_statistics_mem, cell_type):
@@ -12,6 +13,9 @@ class Plotter:
         self.cell_type = cell_type
         
         self.Data_array = StatisticCalculator.Data_array
+        self.Velocity_array = StatisticCalculator.Velocity_array
+        self.Pairwise_distances_array = StatisticCalculator.Pairwise_distances_array
+        self.Pairwise_relative_velocities_array = StatisticCalculator.Pairwise_relative_velocities_array
         self.velocity_pdf = StatisticCalculator.velocity_pdf
         self.autocorrelation_results = StatisticCalculator.autocorrelation_results
         self.velocity_correlation = StatisticCalculator.velocity_correlation
@@ -59,6 +63,7 @@ class Plotter:
         fig = plt.figure()
         fig.set_figheight(1.4 * s / (c / r))
         fig.set_figwidth(1.4 * s)
+        plt.style.use('dark_background')
         
         plt.style.use('dark_background')
         
@@ -165,12 +170,22 @@ class Plotter:
             x_heatmap = np.linspace(0, 100, 100)
             y_heatmap = np.linspace(0, 100, 100)
         else:
-            x_heatmap = np.linspace(-100, 100, 100)
-            y_heatmap = np.linspace(-100, 100, 100)
+            x_heatmap = np.linspace(-100, 100, 50)
+            y_heatmap = np.linspace(-100, 100, 50)
             
-        z_heatmap = np.linspace(-50, 50, 100)
-
+        z_heatmap = np.linspace(-60, 60, 9)
         
+        if force_type == "g(r)r+h(r,dv)dv":
+            self.Hist = compute_phase_space_coverage_2D(np.abs(self.Pairwise_distances_array), np.abs(self.Pairwise_relative_velocities_array, x_heatmap, y_heatmap))
+        elif force_type == "g(dx,dv)":
+            self.Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, x_heatmap, y_heatmap)
+        elif force_type == "g(dx,vij,vi)":
+            self.Hist = compute_phase_space_coverage_vij(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, self.Velocity_array, x_heatmap, y_heatmap, z_heatmap)
+        elif force_type == "g(dx,vj,vi)":
+            self.Hist = compute_phase_space_coverage_vivj(self.Pairwise_distances_array, self.Velocity_array, self.Velocity_array, x_heatmap, y_heatmap, z_heatmap)
+             
+            
+
         data = {
                     'x2': np.linspace(0, 100, 100),
                     'functions_single_cell': [lambda v: v**i for i in range(1, self.order+1, 2)],  
@@ -360,13 +375,18 @@ class Plotter:
 
     def plot_heatmap(self, ax, x, y, functions, coefficients, cmap='viridis'):
         
+        thresh = 1
+        
         X, Y = np.meshgrid(x, y)
+        
         Z = sum(c * f(X, Y) for f, c in zip(functions, coefficients))
 
         z_min = np.min(Z)
         z_max = np.max(Z)
         limit = max(-z_min, z_max)
-
+        
+        Z[self.Hist.T < thresh] = np.nan
+        
         c = ax.imshow(Z, aspect='auto', cmap=cmap, extent=(x.min(), x.max(), y.min(), y.max()), origin='lower', vmin=-limit, vmax=limit)
 
         plt.colorbar(c, ax=ax)
@@ -379,10 +399,14 @@ class Plotter:
         
         
     def plot_heatmap_3D_slice(self, ax, x, y, z, functions, coefficients, z_val, cmap='viridis'):
+        
+        thresh = 1
+        
         X, Y, Z = np.meshgrid(x, y, z, indexing='ij')
-    
+        
         F = sum(c * f(X, Y, Z) for f, c in zip(functions, coefficients))
-    
+        F[self.Hist < thresh] = np.nan
+        
         # Find the index closest to z_val
         z_idx = np.argmin(np.abs(z - z_val))
     
@@ -391,13 +415,13 @@ class Plotter:
         
         # Transpose the slice to correct axis orientation .T needed for the 3D case!
         F_slice = F_slice.T
-    
+        
         # Get the min and max for the color limits, 
         # Calculate the 10th and 90th percentiles
-        F_min = np.percentile(F_slice, 1)
-        F_max = np.percentile(F_slice, 99)
+        F_min = np.nanpercentile(F_slice, 1)
+        F_max = np.nanpercentile(F_slice, 99)
         limit = max(-F_min, F_max)
-    
+        limit = 200
         # Plot the heatmap for the slice
         c = ax.imshow(F_slice, aspect='auto', cmap=cmap, extent=(x.min(), x.max(), y.min(), y.max()), origin='lower', vmin=-limit, vmax=limit)
     

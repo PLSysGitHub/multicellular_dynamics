@@ -29,8 +29,8 @@ import SIFI_bases
 #############################################################################################################################
 
 single_cell_order = 1
-force_type = "g(r)r+h(r)dv"
-cell_type = 'MDA-MB-231'    
+force_type = "g(dx,vij,vi)"
+cell_type = 'MCF10A'    
 dim = 1
 
 N_particles = 7
@@ -151,7 +151,7 @@ elif force_type == "g(r)r+h(r,dv)dv":
 elif force_type == "g(dx,dv)":
     
     size = 40
-
+    N = 5
     
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
       
@@ -206,7 +206,7 @@ elif force_type == "g(dx,vi-vj,vi+vj)":
 elif force_type == "g(dx,vij,vi)":
     
     size = 40
-    N = 6
+    N = 7
 
     
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")

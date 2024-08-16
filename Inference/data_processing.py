@@ -13,6 +13,7 @@ class Multicellular_data:
         self.tau_inf = tau_inf
         self.factor = factor
         self.calculate_velocities()
+        self.calculate_position_and_velocity_differences()
         
         
     def calculate_velocities(self):
@@ -22,7 +23,19 @@ class Multicellular_data:
                 self.Velocity_array[k, t, :, 0] = (self.Data_array[k, t+1, :, 0] - self.Data_array[k, t, :, 0]) / self.deltat
         self.Velocity_array[self.Velocity_array == 0] = np.nan
     
-
+    
+    def calculate_position_and_velocity_differences(self):
+        
+        self.Pairwise_distances_array = np.zeros((self.N_part, self.timesteps, self.max_number_of_cells, self.max_number_of_cells, 1))
+        self.Pairwise_relative_velocities_array = np.zeros((self.N_part, self.timesteps, self.max_number_of_cells, self.max_number_of_cells, 1))
+        
+        for k in range(self.N_part):
+            for t in range(1, self.timesteps-1):
+                positions = self.Data_array[k,t,:,0]
+                self.Pairwise_distances_array[k,t,:,:,0] = positions[:, np.newaxis] - positions[np.newaxis, :]
+                velocities = self.Velocity_array[k,t,:,0]
+                self.Pairwise_relative_velocities_array[k,t,:,:,0] = velocities[:, np.newaxis] - velocities[np.newaxis, :]
+    
     def preprocess_data(self):
         self.Data_array[self.Data_array == 0] = np.nan
         self.Data_array -= np.nanmin(self.Data_array)

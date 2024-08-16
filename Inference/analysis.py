@@ -127,3 +127,98 @@ class StatisticCalculator():
         sliding_events_sum = np.sum(sliding_events, axis=0)
 
         return sliding_events_sum, total_proximity_time, sliding_events, proximity_times / 2
+    
+    
+    
+def compute_phase_space_coverage_2D(Positions, Velocities, x, y):
+        
+    bin_size_x = np.diff(x)[0]
+    bin_size_y = np.diff(y)[0]
+    bins_x = x - bin_size_x
+    bins_y = y - bin_size_y
+    bins_x = np.append(bins_x, x[-1]+bin_size_x/2)
+    bins_y = np.append(bins_y, y[-1]+bin_size_y/2)
+        
+    all_positions = Positions.flatten()
+    all_velocities = Velocities.flatten()
+    H, xedges, yedges = np.histogram2d(all_positions, all_velocities, bins = [bins_x, bins_y])
+    
+    return H
+
+def compute_phase_space_coverage_vivj(Distances, Vel1, Vel2, x, y, z):
+    
+    bin_size_x = np.diff(x)[0]
+    bin_size_y = np.diff(y)[0]
+    bin_size_z = np.diff(z)[0]
+    bins_x = x - bin_size_x
+    bins_y = y - bin_size_y
+    bins_z = z - bin_size_z
+    bins_x = np.append(bins_x, x[-1]+bin_size_x/2)
+    bins_y = np.append(bins_y, y[-1]+bin_size_y/2)
+    bins_z = np.append(bins_z, z[-1]+bin_size_z/2)
+    
+    all_positions = []
+    all_velocities_1 = []
+    all_velocities_2 = []
+    
+    for k in range(Vel1.shape[0]):
+        for t in range(Vel1.shape[1]):
+            for i in range(Vel1.shape[2]):
+                for j in range(Vel1.shape[2]):
+                
+                    vel_i = Vel1[k,t,i,0]
+                    vel_j = Vel2[k,t,j,0]
+                    relative_distance = Distances[k,t,i,j,0]
+                    
+                    all_velocities_1.append(vel_i)
+                    all_velocities_2.append(vel_j)
+                    all_positions.append(relative_distance)
+                    
+    All_data = np.stack((np.array(all_positions), np.array(all_velocities_2), np.array(all_velocities_1)), axis = 1)
+    
+    H, edges = np.histogramdd(All_data, bins = [bins_x, bins_y, bins_z])
+    
+    return H
+    
+def compute_phase_space_coverage_vij(Distances, Relative_velocities, Vel, x, y, z):
+    
+    bin_size_x = np.diff(x)[0]
+    bin_size_y = np.diff(y)[0]
+    bin_size_z = np.diff(z)[0]
+    bins_x = x - bin_size_x
+    bins_y = y - bin_size_y
+    bins_z = z - bin_size_z
+    bins_x = np.append(bins_x, x[-1]+bin_size_x/2)
+    bins_y = np.append(bins_y, y[-1]+bin_size_y/2)
+    bins_z = np.append(bins_z, z[-1]+bin_size_z/2)
+    
+    all_positions = []
+    all_velocities = []
+    all_relative_velocities = []
+    
+    for k in range(Vel.shape[0]):
+        for t in range(Vel.shape[1]):
+            for i in range(Vel.shape[2]):
+                for j in range(Vel.shape[2]):
+                
+                    vel_i = Vel[k,t,i,0]
+                    delta_v = Relative_velocities[k,t,i,j,0]
+                    relative_distance = Distances[k,t,i,j,0]
+                    
+                    all_velocities.append(vel_i)
+                    all_relative_velocities.append(delta_v)
+                    all_positions.append(relative_distance)
+                    
+    All_data = np.stack((np.array(all_positions), np.array(all_relative_velocities), np.array(all_velocities)), axis = 1)
+    
+    H, edges = np.histogramdd(All_data, bins = [bins_x, bins_y, bins_z])
+    
+    return H
+    
+    
+    
+    
+    
+    
+    
+    
