@@ -4,7 +4,7 @@ class Multicellular_data:
     def __init__(self, Data_array, deltat, tau_inf, factor):
         
         self.Data_array = Data_array
-        self.preprocess_data()
+        self.preprocess_data() # KEEEEEPP HEEEEERRREEEE
         self.N_part = self.Data_array.shape[0]
         self.timesteps = self.Data_array.shape[1]
         self.max_number_of_cells = self.Data_array.shape[2]
@@ -74,7 +74,7 @@ class Multicellular_data:
             if valid_cells:
                 processed_window = np.stack(valid_cells, axis=1)
                 self.processed_data.append(processed_window)
-
+                
 
     def process_data_windows_memory(self):
         transformed_data_mem = []

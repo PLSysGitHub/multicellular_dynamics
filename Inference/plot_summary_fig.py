@@ -60,6 +60,8 @@ class Plotter:
         fig.set_figheight(1.4 * s / (c / r))
         fig.set_figwidth(1.4 * s)
         
+        plt.style.use('dark_background')
+        
         if force_type == "g(r)r+h(r)dv":
             latex_force = r"g(|\Delta r|) \Delta r + h(|\Delta r|)\Delta v"
         
