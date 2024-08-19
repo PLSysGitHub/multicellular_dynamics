@@ -64,9 +64,7 @@ class Plotter:
         fig.set_figheight(1.4 * s / (c / r))
         fig.set_figwidth(1.4 * s)
         plt.style.use('dark_background')
-        
-        plt.style.use('dark_background')
-        
+                
         if force_type == "g(r)r+h(r)dv":
             latex_force = r"g(|\Delta r|) \Delta r + h(|\Delta r|)\Delta v"
         
@@ -176,7 +174,7 @@ class Plotter:
         z_heatmap = np.linspace(-60, 60, 9)
         
         if force_type == "g(r)r+h(r,dv)dv":
-            self.Hist = compute_phase_space_coverage_2D(np.abs(self.Pairwise_distances_array), np.abs(self.Pairwise_relative_velocities_array, x_heatmap, y_heatmap))
+            self.Hist = compute_phase_space_coverage_2D(np.abs(self.Pairwise_distances_array), np.abs(self.Pairwise_relative_velocities_array), x_heatmap, y_heatmap)
         elif force_type == "g(dx,dv)":
             self.Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, x_heatmap, y_heatmap)
         elif force_type == "g(dx,vij,vi)":
