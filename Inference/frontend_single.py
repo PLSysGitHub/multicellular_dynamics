@@ -319,7 +319,7 @@ if save:
     f.close()
     
     f = open(inferred_model_directory + '/' + identifyer +".pickle",'wb')
-    pickle.dump(Inference, f)
+    pickle.dump(inference_results, f)
     f.close()
     
     f = open(predicted_statistics_directory + '/Stats_inferred_no_' + identifyer +".pickle",'wb')
@@ -337,7 +337,7 @@ else:
     f.close()
     
     f = open(inferred_model_directory + '/' + identifyer +".pickle",'rb')
-    Inference = pickle.load(f)
+    inference_results = pickle.load(f)
     f.close()
     
     f = open(predicted_statistics_directory + '/Stats_inferred_no_' + identifyer +".pickle",'rb')
@@ -353,7 +353,7 @@ else:
 #############################################################################################################################
 
 
-plotter = Plotter(Experimental_statistics, Inference, Simulation_statistics_no, Simulation_statistics_mem, cell_type)
+plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type)
 
 save_path = plot_results_directory + f'/{cell_type}/order_{single_cell_order}/{force_type}'
 mkdir(save_path)
