@@ -72,8 +72,8 @@ class Plotter:
         elif force_type == "g(dx,dv)":
             latex_force = r"g(\Delta x, \Delta v)"
         
-        elif force_type == "g(dx,vi-vj,vi+vj)":
-            latex_force = r"g(\Delta x, v_{i} - v_{j}) + h(\Delta x, v_{i} + v_{j})"
+        elif force_type == "g(dx,vij)+h(dx,vi)":
+            latex_force = r"g(\Delta x, \Delta v_{ij}) + h(\Delta x, v_{i})"
             
         elif force_type == "g(dx,vij,vi)":
             latex_force = r"g(\Delta x, \Delta v_{ij}, v_{i})"
@@ -111,7 +111,7 @@ class Plotter:
         elif force_type == "g(dx,dv)":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,vi-vj,vi+vj)":
+        elif force_type == "g(dx,vij)+h(dx,vi)":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vij,vi)":
@@ -170,17 +170,6 @@ class Plotter:
             y_heatmap = np.linspace(-100, 100, 50)
             
         z_heatmap = np.linspace(-60, 60, 9)
-        
-        if force_type == "g(r)r+h(r,dv)dv":
-            self.Hist = compute_phase_space_coverage_2D(np.abs(self.Pairwise_distances_array), np.abs(self.Pairwise_relative_velocities_array), x_heatmap, y_heatmap)
-        elif force_type == "g(dx,dv)":
-            self.Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, x_heatmap, y_heatmap)
-        elif force_type == "g(dx,vij,vi)":
-            self.Hist = compute_phase_space_coverage_vij(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, self.Velocity_array, x_heatmap, y_heatmap, z_heatmap)
-        elif force_type == "g(dx,vj,vi)":
-            self.Hist = compute_phase_space_coverage_vivj(self.Pairwise_distances_array, self.Velocity_array, self.Velocity_array, x_heatmap, y_heatmap, z_heatmap)
-             
-            
 
         data = {
                     'x2': np.linspace(0, 100, 100),
@@ -221,11 +210,11 @@ class Plotter:
             if ax42:
                 ax42.set_ylabel(r"$\Delta v$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(dx,vi-vj,vi+vj)":
-            ax4.set_ylabel(r"$v_{i}-v_{j}$", fontsize=14)
+        elif force_type == "g(dx,vij)+h(dx,vi)":
+            ax4.set_ylabel(r"$v_{ij}$", fontsize=14)
             ax4.set_xlabel(r"$\Delta x$", fontsize=14)
             if ax42:
-                ax42.set_ylabel(r"$v_{i}+v_{j}$", fontsize=14)
+                ax42.set_ylabel(r"$v_{i}$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)        
         elif force_type == "g(dx,vij,vi)":
             ax3.set_title(r"$v_{i} = 0$")
@@ -369,7 +358,7 @@ class Plotter:
         ax.hlines(0, 0, 100, color="grey")
         ax.set_xlim(np.min(x), np.max(x))
 
-    def plot_heatmap(self, ax, x, y, functions, coefficients, cmap='viridis'):
+    def plot_heatmap(self, ax, x, y, functions, coefficients, hist, cmap='viridis'):
         
         thresh = 1
         
@@ -381,7 +370,7 @@ class Plotter:
         z_max = np.max(Z)
         limit = max(-z_min, z_max)
         
-        Z[self.Hist.T < thresh] = np.nan
+        Z[hist.T < thresh] = np.nan
         
         c = ax.imshow(Z, aspect='auto', cmap=cmap, extent=(x.min(), x.max(), y.min(), y.max()), origin='lower', vmin=-limit, vmax=limit)
 
@@ -394,14 +383,14 @@ class Plotter:
         ax.set_ylim(min(y), max(y))
         
         
-    def plot_heatmap_3D_slice(self, ax, x, y, z, functions, coefficients, z_val, cmap='viridis'):
+    def plot_heatmap_3D_slice(self, ax, x, y, z, functions, coefficients, hist ,z_val, cmap='viridis'):
         
         thresh = 1
         
         X, Y, Z = np.meshgrid(x, y, z, indexing='ij')
         
         F = sum(c * f(X, Y, Z) for f, c in zip(functions, coefficients))
-        F[self.Hist < thresh] = np.nan
+        F[hist < thresh] = np.nan
         
         # Find the index closest to z_val
         z_idx = np.argmin(np.abs(z - z_val))
@@ -444,22 +433,43 @@ class Plotter:
             self.plot_line(ax4, data['x4'], data['functions_kernel2'], data['coef_kernel2_mem'], color=colors[85])
 
         elif force_type == "g(r)r+h(r,dv)dv":
+            Hist = compute_phase_space_coverage_2D(np.abs(self.Pairwise_distances_array), np.abs(self.Pairwise_relative_velocities_array, data['x_heatmap'], data['y_heatmap']))
+
             self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1'], multiply=data['x3'], color=colors[15])
             self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1_mem'], multiply=data['x3'], color=colors[85])
             
-            self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'], cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], cmap='bwr')
+            self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
+            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
 
         elif force_type == "g(dx,dv)":
-            self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'], cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], cmap='bwr')
+            Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, data['x_heatmap'], data['y_heatmap'])
+            self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
+            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
 
-        elif force_type == "g(dx,vi-vj,vi+vj)":
-            self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel1'], data['coef_kernel1_mem'], cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], cmap='bwr')
+        elif force_type == "g(dx,vij)+h(dx,vi)":
+            Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, data['x_heatmap'], data['y_heatmap'])
+
+            N = self.Velocity_array.shape[2]
+
+            # Use np.expand_dims to add an axis and then np.repeat to repeat along that axis
+            Velocity_array_expanded = np.expand_dims(self.Velocity_array, axis=3)  # Add a new axis at position 3
+            Velocity_array_repeated = np.repeat(Velocity_array_expanded, repeats=N, axis=3)  # Repeat along the new axis
             
-        elif force_type == "g(dx,vij,vi)" or force_type == "g(dx,vj,vi)" :
-            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], z_val = 0, cmap='bwr')
-            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], z_val = 30, cmap='bwr')
-            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], z_val = 60, cmap='bwr')
-    
+            Hist2 = compute_phase_space_coverage_2D(self.Pairwise_distances_array, Velocity_array_repeated, data['x_heatmap'], data['y_heatmap'])
+                
+            self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel1'], data['coef_kernel1_mem'],Hist, cmap='bwr')
+            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist2, cmap='bwr')
+            
+        elif force_type == "g(dx,vij,vi)":
+            Hist = compute_phase_space_coverage_vij(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, self.Velocity_array, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'] )
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60, cmap='bwr')
+            
+        elif force_type == "g(dx,vj,vi)":
+            Hist = compute_phase_space_coverage_vivj(self.Pairwise_distances_array, self.Velocity_array, self.Velocity_array,  data['x_heatmap'], data['y_heatmap'], data['z_heatmap'])
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60, cmap='bwr')
+            
+          

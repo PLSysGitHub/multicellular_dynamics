@@ -80,7 +80,7 @@ class Plotter_model:
         elif force_type == "g(dx,dv)":
             latex_force = r"g(\Delta x, \Delta v)"
         
-        elif force_type == "g(dx,vi-vj,vi+vj)":
+        elif force_type == "g(dx,vij) + h(dx, vi)":
             latex_force = r"g(\Delta x, v_{i} - v_{j}) + h(\Delta x, v_{i} + v_{j})"
             
         elif force_type == "g(dx,vij,vi)":
@@ -119,7 +119,7 @@ class Plotter_model:
         elif force_type == "g(dx,dv)":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,vi-vj,vi+vj)":
+        elif force_type == "g(dx,vij) + h(dx, vi)":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vij,vi)":
@@ -229,7 +229,7 @@ class Plotter_model:
                 ax42.set_ylabel(r"$\Delta v$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)
                 ax42.set_title(r"model")
-        elif force_type == "g(dx,vi-vj,vi+vj)":
+        elif force_type == "g(dx,vij) + h(dx, vi)":
             ax4.set_ylabel(r"$v_{i}-v_{j}$", fontsize=14)
             ax4.set_xlabel(r"$\Delta x$", fontsize=14)
             if ax42:
@@ -455,7 +455,7 @@ class Plotter_model:
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'], cmap='bwr')
             self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], cmap='bwr')
 
-        elif force_type == "g(dx,vi-vj,vi+vj)":
+        elif force_type == "g(dx,vij) + h(dx, vi)":
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel1'], data['coef_kernel1_mem'], cmap='bwr')
             self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], cmap='bwr')
             

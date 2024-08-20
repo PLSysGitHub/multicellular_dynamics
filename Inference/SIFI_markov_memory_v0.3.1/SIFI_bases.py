@@ -693,15 +693,14 @@ def twocell_general_basis_dv_plus(functions_single, boundary, kernels_vij, kerne
         Nparticles = X.shape[0]
         Xij = -X + X[:, None]
         Vij = -V + V[:,None]
-        V_plus = V + V[:,None]
+        Vi = V[:, None]  # Expand V to Nparticles x 1 x dim
 
         np.einsum('iij->ij', Xij)[...] = np.inf
         np.einsum('iij->ij', Vij)[...] = np.inf
-        np.einsum('iij->ij', V_plus)[...] = np.inf
 
         # Apply each kernel function to Xij, Vi, and Vj
         g_Rij_Vij = np.array([f(Xij, Vij) for f in kernels_vij])
-        g_Rij_V_plus = np.array([f(Xij, V_plus) for f in kernels_plus])
+        g_Rij_V_plus = np.array([f(Xij, Vi) for f in kernels_plus])
 
         
         # Combine the kernel index f and the spatial index m into a single function index a:

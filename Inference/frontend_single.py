@@ -1,14 +1,14 @@
 import os
 import sys
 
-base_path_bram = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
+base_path_bram = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics2/" #change this path. DO NOT put your working directory inside the git repository
 base_path_tom = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/"
 base_path = base_path_tom
 
 os.chdir(base_path)
-path_to_rep =  base_path + 'multicellular_dynamics/Inference'
+path_to_rep =  base_path + 'Inference'
 sys.path.append(path_to_rep)
-path_to_ULI = base_path + 'multicellular_dynamics/Inference/SIFI_markov_memory_v0.3.1/'
+path_to_ULI = base_path + 'Inference/SIFI_markov_memory_v0.3.1/'
 sys.path.append(path_to_ULI)
 
 import numpy as np
@@ -49,7 +49,7 @@ N_part = Data_full_exp.shape[0]
 timesteps = Data_full_exp.shape[1]
 max_number_of_cells = Data_full_exp.shape[2]
 tau_inf = 0.5
-factor = 2.5
+factor = 1.5
 
 Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor)
 Velocities_full_exp = Data_exp.Velocity_array
@@ -97,9 +97,7 @@ def kernel_function(r0, v0, sigma_r, sigma_v):
 def kernel_function_3d(r0, vij0, vi0, sigma_r, sigma_vij, sigma_vi):
     return lambda r, vij, vi: np.exp((-(r - r0) ** 2) / (2 * sigma_r) - ((vij - vij0) ** 2) / (2 * sigma_vij)- ((vi - vi0) ** 2) / (2 * sigma_vi))
 
-
-
-             
+            
 if force_type == "g(r)r+h(r)dv":
     
     N = 6
@@ -146,8 +144,6 @@ elif force_type == "g(r)r+h(r,dv)dv":
         'kernels_alignment': kernels_2
         }
 
-
-
 elif force_type == "g(dx,dv)":
     
     size = 40
@@ -175,12 +171,11 @@ elif force_type == "g(dx,dv)":
         'kernels_alignment': kernels_2
     }
     
-elif force_type == "g(dx,vi-vj,vi+vj)":
+elif force_type == "g(dx,vij)+h(dx,vi)":
     
     size = 40
 
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
-    N = 6      
          
     xmax = 1.5 * size
     vmax = 2.5 * size
@@ -202,29 +197,26 @@ elif force_type == "g(dx,vi-vj,vi+vj)":
         'kernels_plus': kernels_2
     }
 
-
 elif force_type == "g(dx,vij,vi)":
     
     size = 40
     N = 7
-
-    
     print(f"Inferring {cell_type} with {force_type} and single cell term of order {single_cell_order} with {N} number of basis functions")
-    
+      
     xmax = 1.5 * size
-    vijmax = 2.5 * size
+    vjmax = 2.5 * size
     vimax = 1.25 * size
     sigma = size * size / N
     r0_list = np.linspace(-xmax, xmax, N)
     r_sigma_list = np.ones(N) * sigma
-    vij0_list = np.linspace(-vijmax, vijmax, N)
-    vij_sigma_list = np.ones(N) * sigma
+    vj0_list = np.linspace(-vjmax, vjmax, N)
+    vj_sigma_list = np.ones(N) * sigma
     vi0_list = np.linspace(-vimax, vimax, N)
     vi_sigma_list = np.ones(N) * sigma * 0.5
     kernels_1 = []
-    kernels_2 = [kernel_function_3d(r0, vij0, vi0, sigma_r, sigma_vij, sigma_vi) for r0, sigma_r in zip(r0_list, r_sigma_list) for vij0, sigma_vij in zip(vij0_list, vij_sigma_list) for vi0, sigma_vi in zip(vi0_list, vi_sigma_list)]
+    kernels_2 = [kernel_function_3d(r0, vj0, vi0, sigma_r, sigma_vj, sigma_vi) for r0, sigma_r in zip(r0_list, r_sigma_list) for vj0, sigma_vj in zip(vj0_list, vj_sigma_list) for vi0, sigma_vi in zip(vi0_list, vi_sigma_list)]
     basis = {
-        'type': 'twocell_general_basis_bram',
+        'type': 'twocell_general_basis_vj_vi',
         'dim': dim,
         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
         'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
@@ -232,7 +224,7 @@ elif force_type == "g(dx,vij,vi)":
         'kernels_cohesion': kernels_1,
         'kernels_alignment': kernels_2
     }
-
+    
 elif force_type == "g(dx,vj,vi)":
     
     size = 40
@@ -320,15 +312,16 @@ save = False
 identifyer = f'cell_type={cell_type}_force_type={force_type}_number_of_basis_functions={N}_single_cell_order={single_cell_order}'
 
 if save:
-    
+
+        
     f = open(inference_results_directory+f'/Experimental_statistics_cell_type={cell_type}'+".pickle",'wb')
     pickle.dump(Experimental_statistics, f)
     f.close()
     
     f = open(inferred_model_directory + '/' + identifyer +".pickle",'wb')
-    pickle.dump(inference_results, f)
+    pickle.dump(Inference, f)
     f.close()
-        
+    
     f = open(predicted_statistics_directory + '/Stats_inferred_no_' + identifyer +".pickle",'wb')
     pickle.dump(Simulation_statistics_no, f)
     f.close()
@@ -344,7 +337,7 @@ else:
     f.close()
     
     f = open(inferred_model_directory + '/' + identifyer +".pickle",'rb')
-    inference_results = pickle.load(f)
+    Inference = pickle.load(f)
     f.close()
     
     f = open(predicted_statistics_directory + '/Stats_inferred_no_' + identifyer +".pickle",'rb')
@@ -360,7 +353,7 @@ else:
 #############################################################################################################################
 
 
-plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type)
+plotter = Plotter(Experimental_statistics, Inference, Simulation_statistics_no, Simulation_statistics_mem, cell_type)
 
 save_path = plot_results_directory + f'/{cell_type}/order_{single_cell_order}/{force_type}'
 mkdir(save_path)
@@ -380,3 +373,4 @@ evaluation.evaluate(print_results = False)
 f = open(evaluation_directory + '/evaluation_' + identifyer +".pickle",'wb')
 pickle.dump(evaluation, f)
 f.close()
+
