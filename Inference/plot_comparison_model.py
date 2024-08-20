@@ -25,12 +25,12 @@ class Plotter_model:
         
         self.dim = inference_results[0]
         self.order = inference_results[1]
-        self.coef_kernel2_mem = inference_results[2]
-        self.coef_kernel1_mem = inference_results[3]
-        self.single_cell_coef_mem = inference_results[5]
-        self.coef_kernel2 = inference_results[6]
-        self.coef_kernel1 = inference_results[7]
-        self.single_cell_coef = inference_results[9]
+        self.coef_kernel2_mem_exp = inference_results[2]
+        self.coef_kernel1_mem_exp = inference_results[3]
+        self.single_cell_coef_mem_exp = inference_results[5]
+        self.coef_kernel2_exp = inference_results[6]
+        self.coef_kernel1_exp = inference_results[7]
+        self.single_cell_coef_exp = inference_results[9]
         self.basis = basis
         
         self.Data_array_model = ModelStatisticCalculator.Data_array
@@ -70,6 +70,7 @@ class Plotter_model:
         fig = plt.figure()
         fig.set_figheight(1.4 * s / (c / r))
         fig.set_figwidth(1.4 * s)
+        plt.style.use('dark_background')
         
         if force_type == "g(r)r+h(r)dv":
             latex_force = r"g(|\Delta r|) \Delta r + h(|\Delta r|)\Delta v"
@@ -274,22 +275,21 @@ class Plotter_model:
         ax.set_xlim(0, 100)
 
         
-    def plot_auto_correlation(self, ax, autocorrelation_results, cell_type, color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3), yscale = 'log'):
-    
+    def plot_auto_correlation(self, ax, autocorrelation_results, cell_type, color, 
+                          ylabel='$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), 
+                          xlim=(0, 3), yscale='log'):
+
         ax.hlines(0, -100, 100, lw=2)
-        time_exp, statistic = autocorrelation_results
+        time_exp, normalized_statistic, normalized_sem = autocorrelation_results
     
-        mean_statistic = np.nanmean(statistic, axis=0)
-        std_statistic = np.nanstd(statistic, axis=0)
-        sem_statistic = std_statistic / np.sqrt(statistic.shape[0])
-        normalized_statistic = mean_statistic / mean_statistic[0]
-        normalized_sem = sem_statistic / mean_statistic[0]
         ax.plot(time_exp, normalized_statistic, lw=4, zorder=3, label=cell_type, color=color)
         ax.fill_between(time_exp, normalized_statistic - normalized_sem, normalized_statistic + normalized_sem, color=color, alpha=0.3)
+        
         if ylim:
             ax.set_ylim(ylim)
         if xlim:
             ax.set_xlim(xlim)
+            
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)

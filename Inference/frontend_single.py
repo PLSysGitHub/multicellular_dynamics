@@ -352,7 +352,6 @@ else:
 #                                                   Plotting the summary figure
 #############################################################################################################################
 
-
 plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type)
 
 save_path = plot_results_directory + f'/{cell_type}/order_{single_cell_order}/{force_type}'
@@ -368,7 +367,7 @@ plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_N_{N}.png', show =
 evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulation_statistics_mem, save_path, N)
 
 # Perform the evaluation
-evaluation.evaluate(print_results = False)
+evaluation.evaluate(print_results = False, title = f'/evaluation_N_{N}.png')
 
 f = open(evaluation_directory + '/evaluation_' + identifyer +".pickle",'wb')
 pickle.dump(evaluation, f)
