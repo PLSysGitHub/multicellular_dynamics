@@ -29,13 +29,13 @@ import SIFI_bases
 #############################################################################################################################
 
 single_cell_order = 1
-force_type = "g(dx,vij,vi)"
+force_type = "g(r)r+h(r)dv"
 cell_type = 'MCF10A'    
 dim = 1
 
 N_particles = 7
 oversample = 20
-repeats = 3
+repeats = 30
 
 
 #############################################################################################################################
@@ -270,6 +270,7 @@ print("Performing inference")
 Inference.perform_inference()
 coef_kernel2, coef_kernel1, boundary_coef, single_cell_coef = Inference.coef_kernel2, Inference.coef_kernel1, Inference.boundary_coef, Inference.single_cell_coef
 coef_kernel2_mem, coef_kernel1_mem, boundary_coef_mem, single_cell_coef_mem = Inference.coef_kernel2_mem, Inference.coef_kernel1_mem, Inference.boundary_coef_mem, Inference.single_cell_coef_mem
+inference_results = Inference.inference_results
 
 # Simulation of inferred dynamics
 print("Simulating the inferred equation of motion")
@@ -315,7 +316,7 @@ mkdir(plot_results_directory)
 evaluation_directory = base_path + "inference_results/evaluation_results" 
 mkdir(evaluation_directory)
 
-save = True
+save = False
 identifyer = f'cell_type={cell_type}_force_type={force_type}_number_of_basis_functions={N}_single_cell_order={single_cell_order}'
 
 if save:
@@ -325,9 +326,9 @@ if save:
     f.close()
     
     f = open(inferred_model_directory + '/' + identifyer +".pickle",'wb')
-    pickle.dump(Inference, f)
+    pickle.dump(inference_results, f)
     f.close()
-    
+        
     f = open(predicted_statistics_directory + '/Stats_inferred_no_' + identifyer +".pickle",'wb')
     pickle.dump(Simulation_statistics_no, f)
     f.close()
@@ -343,7 +344,7 @@ else:
     f.close()
     
     f = open(inferred_model_directory + '/' + identifyer +".pickle",'rb')
-    Inference = pickle.load(f)
+    inference_results = pickle.load(f)
     f.close()
     
     f = open(predicted_statistics_directory + '/Stats_inferred_no_' + identifyer +".pickle",'rb')
@@ -359,7 +360,7 @@ else:
 #############################################################################################################################
 
 
-plotter = Plotter(Experimental_statistics, Inference, Simulation_statistics_no, Simulation_statistics_mem, cell_type)
+plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type)
 
 save_path = plot_results_directory + f'/{cell_type}/order_{single_cell_order}/{force_type}'
 mkdir(save_path)

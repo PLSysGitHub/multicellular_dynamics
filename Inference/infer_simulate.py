@@ -6,7 +6,6 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 from StochasticInertialForceInference import StochasticInertialForceInference
 from StochasticInertialForceInference import StochasticTrajectoryData
-import SIFI_bases
 
 class InferencePerformer:
     def __init__(self, Multicellular_data, basis, order, dim):
@@ -35,7 +34,8 @@ class InferencePerformer:
 
         self.coef_kernel2_mem, self.coef_kernel1_mem, self.boundary_coef_mem, self.single_cell_coef_mem = self.extract_coefficients(self.F_coefficients_mem, self.basis['kernels_cohesion'], self.basis['kernels_alignment'])
         self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef = self.extract_coefficients(self.F_coefficients_no, self.basis['kernels_cohesion'], self.basis['kernels_alignment'])
-            
+        
+        self.inference_results = [self.dim, self.order, self.coef_kernel2_mem, self.coef_kernel1_mem, self.boundary_coef_mem, self.single_cell_coef_mem, self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef]
     
     def perform_simulations(self, N_particles, oversample, repeats):
         

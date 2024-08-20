@@ -5,7 +5,7 @@ from helper_functions import get_cell_type_index
 from analysis import compute_phase_space_coverage_2D, compute_phase_space_coverage_vij, compute_phase_space_coverage_vivj
 
 class Plotter_model:
-    def __init__(self, ExperimentalStatisticCalculator, ExperimentalInferencePerformer, ModelStatisticCalculator, InferencePerformer, Simulation_statistics_mem, cell_type, interaction):
+    def __init__(self, ExperimentalStatisticCalculator, basis, inference_results, ModelStatisticCalculator, basis_model, inference_results_model, Simulation_statistics_mem, cell_type, interaction):
                 
         color_list = plt.get_cmap('Accent').colors
         self.cell_color = color_list[get_cell_type_index(cell_type)]
@@ -23,15 +23,15 @@ class Plotter_model:
         self.tau = ExperimentalStatisticCalculator.tau_inf
         self.factor = ExperimentalStatisticCalculator.factor
         
-        self.single_cell_coef_exp = ExperimentalInferencePerformer.single_cell_coef
-        self.single_cell_coef_mem_exp = ExperimentalInferencePerformer.single_cell_coef_mem
-        self.coef_kernel1_exp = ExperimentalInferencePerformer.coef_kernel1
-        self.coef_kernel1_mem_exp = ExperimentalInferencePerformer.coef_kernel1_mem
-        self.coef_kernel2_exp = ExperimentalInferencePerformer.coef_kernel2
-        self.coef_kernel2_mem_exp = ExperimentalInferencePerformer.coef_kernel2_mem
-        self.order_exp = ExperimentalInferencePerformer.order
-        self.dim_exp = ExperimentalInferencePerformer.dim
-        self.basis_exp = ExperimentalInferencePerformer.basis
+        self.dim = inference_results[0]
+        self.order = inference_results[1]
+        self.coef_kernel2_mem = inference_results[2]
+        self.coef_kernel1_mem = inference_results[3]
+        self.single_cell_coef_mem = inference_results[5]
+        self.coef_kernel2 = inference_results[6]
+        self.coef_kernel1 = inference_results[7]
+        self.single_cell_coef = inference_results[9]
+        self.basis = basis
         
         self.Data_array_model = ModelStatisticCalculator.Data_array
         self.velocity_pdf_model = ModelStatisticCalculator.velocity_pdf
@@ -40,17 +40,17 @@ class Plotter_model:
         self.distance_distribution_model = ModelStatisticCalculator.distance_distribution
         self.sliding_statistics_model = ModelStatisticCalculator.sliding_statistics
         
-        self.single_cell_coef_model = InferencePerformer.single_cell_coef
-        self.single_cell_coef_mem_model = InferencePerformer.single_cell_coef_mem
-        self.coef_kernel1_model = InferencePerformer.coef_kernel1
-        self.coef_kernel1_mem_model = InferencePerformer.coef_kernel1_mem
-        self.coef_kernel2_model = InferencePerformer.coef_kernel2
-        self.coef_kernel2_mem_model = InferencePerformer.coef_kernel2_mem
-        self.order_model = InferencePerformer.order
-        self.dim_model = InferencePerformer.dim
-        self.basis_model = InferencePerformer.basis
-        self.time_sim_model = InferencePerformer.time_sim
-        self.time_sim_oversampled_model = InferencePerformer.time_sim_oversampled
+        self.dim_model = inference_results_model[0]
+        self.order_model = inference_results_model[1]
+        self.coef_kernel2_mem_model = inference_results_model[2]
+        self.coef_kernel1_mem_model = inference_results_model[3]
+        self.single_cell_coef_mem_model = inference_results_model[5]
+        self.coef_kernel2_model = inference_results_model[6]
+        self.coef_kernel1_model = inference_results_model[7]
+        self.single_cell_coef_model = inference_results_model[9]
+        self.basis_model = basis_model
+        
+        self.time_sim_oversampled_model = ModelStatisticCalculator.time_exp_list
         
         self.Data_array_sim_mem = Simulation_statistics_mem.Data_array
         self.velocity_pdf_sim_mem = Simulation_statistics_mem.velocity_pdf

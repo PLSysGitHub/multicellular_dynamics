@@ -36,6 +36,7 @@ class Multicellular_data:
                 velocities = self.Velocity_array[k,t,:,0]
                 self.Pairwise_relative_velocities_array[k,t,:,:,0] = velocities[:, np.newaxis] - velocities[np.newaxis, :]
     
+    
     def preprocess_data(self):
         self.Data_array[self.Data_array == 0] = np.nan
         self.Data_array -= np.nanmin(self.Data_array)
