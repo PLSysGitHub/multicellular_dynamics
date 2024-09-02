@@ -1,9 +1,22 @@
 import numpy as np
 
 class StatisticCalculator():
-    def __init__(self, Multicellular_data):
-        self.__dict__.update(Multicellular_data.__dict__)
+    def __init__(self, Multicellular_data, pairwise = True):
         
+        self.Data_array = Multicellular_data.Data_array
+        self.N_part = Multicellular_data.N_part
+        self.timesteps = Multicellular_data.timesteps
+        self.max_number_of_cells = Multicellular_data.max_number_of_cells
+        self.deltat = Multicellular_data.deltat
+        self.time_exp_list = Multicellular_data.time_exp_list
+        self.tau_inf = Multicellular_data.tau_inf
+        self.factor = Multicellular_data.factor
+        self.Velocity_array = Multicellular_data.Velocity_array
+        
+        if pairwise:
+            self.Pairwise_distances_array = Multicellular_data.Pairwise_distances_array
+            self.Pairwise_relative_velocities_array = Multicellular_data.Pairwise_relative_velocities_array
+            
     def velocity_autocorrelation(self):
         self.autocorrelation = np.zeros((self.N_part, self.timesteps))
         
@@ -47,9 +60,13 @@ class StatisticCalculator():
 
         for k in range(len(bins) - 1):
             mask = (distances >= bins[k]) & (distances < bins[k + 1])
-            bin_means[k] = np.nanmean(correlations[mask])
-            bin_sems[k] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
-
+            if len(mask)>0:
+                bin_means[k] = np.nanmean(correlations[mask])
+                bin_sems[k] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
+            else:
+                bin_means[k] = np.nan
+                bin_sems[k] = np.nan
+                
         self.velocity_correlation = [bins[:-1]+dbin/2, bin_means, bin_sems]
         return self.velocity_correlation
     

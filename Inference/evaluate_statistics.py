@@ -20,14 +20,57 @@ class Evaluate:
         self.save_path = save_path
         self.N = N
         self.r2_results = {}
-        self.final_scores = {}
+        self.final_scores = {}   
+    
+    def calculate_r2_between_two_statistics(self, stat1, stat2):
+        
+        t_max = 100
+        
+        r2_dic = {}
+        
+        # Velocity Autocorrelation (Log-transformed)
+        y_true = stat1.autocorrelation_results[1][:t_max]
+        y_pred = stat2.autocorrelation_results[1][:t_max]
+        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+        
+        # Apply logarithmic transformation, handling non-positive values by masking
+        mask2 = (y_true > 0.05) & (y_pred > 0.05)  # Only take positive values for log
+        y_true_log = np.log(y_true[mask2])
+        y_pred_log = np.log(y_pred[mask2])
 
+        
+        r2_dic['Autocorrelation'] = sklearn.metrics.r2_score(y_true_log, y_pred_log)
+        
+        # Velocity Correlation vs Distance
+        y_true = stat1.velocity_correlation[1]
+        y_pred = stat2.velocity_correlation[1]
+        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+        r2_dic['Velocity Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
+        
+        # Distance Distribution
+        y_true = stat1.distance_distribution[1]
+        y_pred = stat2.distance_distribution[1]
+        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+        r2_dic['Pair Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
+        
+        # Velocity PDF
+        y_true = stat1.velocity_pdf[1]
+        y_pred = stat2.velocity_pdf[1]
+        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+        r2_dic['Velocity Distribution'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
+        
+        # Sliding Stats
+        y_true = stat1.sliding_statistics[0]
+        y_pred = stat2.sliding_statistics[0]
+        r2_dic['Sliding Frequency'] = 1-(np.abs(y_true-y_pred))/y_true
+
+        return r2_dic
+
+    
     def calculate_r2_between_experiment_and_models(self):
         """
         Calculate the R² values for both models (with and without memory) against the experimental data.
         """
-        
-        t_max = 200
         
         self.r2_results = {
             'Without Memory': {},
@@ -38,52 +81,16 @@ class Evaluate:
         for model, sim_statistics in zip(self.r2_results.keys(), 
                                          [self.sim_statistics_1, self.sim_statistics_2]):
             
-            # Velocity Autocorrelation (Log-transformed)
-            y_true = self.exp_statistics.autocorrelation_results[1][:t_max]
-            y_pred = sim_statistics.autocorrelation_results[1][:t_max]
-            mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+            self.r2_results[model] = self.calculate_r2_between_two_statistics(self.exp_statistics, sim_statistics)
             
-            # Apply logarithmic transformation, handling non-positive values by masking
-            mask2 = (y_true > 0.05) & (y_pred > 0.05)  # Only take positive values for log
-            y_true_log = np.log(y_true[mask2])
-            y_pred_log = np.log(y_pred[mask2])
-
-            
-            self.r2_results[model]['Autocorrelation'] = sklearn.metrics.r2_score(y_true_log, y_pred_log)
-            
-            # Velocity Correlation vs Distance
-            y_true = self.exp_statistics.velocity_correlation[1]
-            y_pred = sim_statistics.velocity_correlation[1]
-            mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results[model]['Velocity Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
-            
-            # Distance Distribution
-            y_true = self.exp_statistics.distance_distribution[1]
-            y_pred = sim_statistics.distance_distribution[1]
-            mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results[model]['Pair Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
-            
-            # Velocity PDF
-            y_true = self.exp_statistics.velocity_pdf[1]
-            y_pred = sim_statistics.velocity_pdf[1]
-            mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results[model]['Velocity Distribution'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
-            
-            # Sliding Stats
-            y_true = self.exp_statistics.sliding_statistics[0]
-            y_pred = sim_statistics.sliding_statistics[0]
-            self.r2_results[model]['Sliding Frequency'] = 1-(np.abs(y_true-y_pred))/y_true
-
         return self.r2_results
-    
-    
+
+
     def calculate_r2_between_all_pairs_of_experiment_and_models(self):
         """
         Calculate the R² values for both models (with and without memory) against the experimental data.
         """
-        
-        t_max = 200
-        
+                
         self.r2_results_model = {
             'Exp - Model': {},
             'Exp - Inferred': {},
@@ -103,41 +110,7 @@ class Evaluate:
                 stat1 = self.sim_statistics_1
                 stat2 = self.sim_statistics_2
             
-            # Velocity Autocorrelation (Log-transformed)
-            y_true = stat1.autocorrelation_results[1][:t_max]
-            y_pred = stat2.autocorrelation_results[1][:t_max]
-            mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            
-            # Apply logarithmic transformation, handling non-positive values by masking
-            mask2 = (y_true > 0.05) & (y_pred > 0.05)  # Only take positive values for log
-            y_true_log = np.log(y_true[mask2])
-            y_pred_log = np.log(y_pred[mask2])
-
-            
-            self.r2_results_model[model]['Autocorrelation'] = sklearn.metrics.r2_score(y_true_log, y_pred_log)
-            
-            # Velocity Correlation vs Distance
-            y_true = stat1.velocity_correlation[1]
-            y_pred = stat2.velocity_correlation[1]
-            mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results_model[model]['Velocity Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
-            
-            # Distance Distribution
-            y_true = stat1.distance_distribution[1]
-            y_pred = stat2.distance_distribution[1]
-            mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results_model[model]['Pair Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
-            
-            # Velocity PDF
-            y_true = stat1.velocity_pdf[1]
-            y_pred = stat2.velocity_pdf[1]
-            mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-            self.r2_results_model[model]['Velocity Distribution'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
-            
-            # Sliding Stats
-            y_true = stat1.sliding_statistics[0]
-            y_pred = stat2.sliding_statistics[0]
-            self.r2_results_model[model]['Sliding Frequency'] = 1-(np.abs(y_true-y_pred))/y_true
+            self.r2_results_model[model] = self.calculate_r2_between_two_statistics(stat1, stat2)
 
         return self.r2_results_model
     
