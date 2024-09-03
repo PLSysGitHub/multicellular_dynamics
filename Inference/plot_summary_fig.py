@@ -71,11 +71,14 @@ class Plotter:
         
         elif force_type == "g(dx,dv)":
             latex_force = r"g(\Delta x, \Delta v)"
+            
+        elif force_type == "g(dx,dv)_poly":
+            latex_force = r"g(\Delta x, \Delta v)"
         
         elif force_type == "g(dx,vij)+h(dx,vi)":
             latex_force = r"g(\Delta x, \Delta v_{ij}) + h(\Delta x, v_{i})"
             
-        elif force_type == "g(dx,vij,vi)":
+        elif force_type == "g(dx,vij,vi)" or "g(dx,vij,vi)_poly":
             latex_force = r"g(\Delta x, \Delta v_{ij}, v_{i})"
         
         elif force_type == "g(dx,vj,vi)":
@@ -111,6 +114,9 @@ class Plotter:
         elif force_type == "g(dx,dv)":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
+        elif force_type == "g(dx,dv)_poly":
+            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
+            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vij)+h(dx,vi)":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
@@ -118,6 +124,10 @@ class Plotter:
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
             ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
+        elif force_type == "g(dx,vij,vi)_poly":
+            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
+            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
+            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vj,vi)":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
@@ -210,6 +220,12 @@ class Plotter:
             if ax42:
                 ax42.set_ylabel(r"$\Delta v$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)
+        elif force_type == "g(dx,dv)_poly":
+            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
+            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
+            if ax42:
+                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
+                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
         elif force_type == "g(dx,vij)+h(dx,vi)":
             ax4.set_ylabel(r"$v_{ij}$", fontsize=14)
             ax4.set_xlabel(r"$\Delta x$", fontsize=14)
@@ -217,6 +233,18 @@ class Plotter:
                 ax42.set_ylabel(r"$v_{i}$", fontsize=14)
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)        
         elif force_type == "g(dx,vij,vi)":
+            ax3.set_title(r"$v_{i} = 0$")
+            ax3.set_ylabel(r"$\Delta v$", fontsize=14)
+            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
+            
+            ax4.set_title(r"$v_{i} = 30$")
+            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
+            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
+            if ax42:
+                ax42.set_title(r"$v_{i} = 60$")
+                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
+                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
+        elif force_type == "g(dx,vij,vi)_poly":
             ax3.set_title(r"$v_{i} = 0$")
             ax3.set_ylabel(r"$\Delta v$", fontsize=14)
             ax3.set_xlabel(r"$\Delta x$", fontsize=14)
@@ -406,7 +434,7 @@ class Plotter:
         F_min = np.nanpercentile(F_slice, 1)
         F_max = np.nanpercentile(F_slice, 99)
         limit = max(-F_min, F_max)
-        limit = 200
+        limit = 100
         # Plot the heatmap for the slice
         c = ax.imshow(F_slice, aspect='auto', cmap=cmap, extent=(x.min(), x.max(), y.min(), y.max()), origin='lower', vmin=-limit, vmax=limit)
     
@@ -421,7 +449,7 @@ class Plotter:
         ax.set_ylim(min(y), max(y))
             
     def plot_forces(self, force_type, colors, ax2, ax3, ax4, ax42=None, **data):
-
+ 
         self.plot_line(ax2, data['x2'], data['functions_single_cell'], data['single_cell_coef'], color=colors[15])
         self.plot_line(ax2, data['x2'], data['functions_single_cell'], data['single_cell_coef_mem'], color=colors[85])
         
@@ -445,6 +473,12 @@ class Plotter:
             Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, data['x_heatmap'], data['y_heatmap'])
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
             self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
+        
+        elif force_type == "g(dx,dv)_poly":
+            Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, data['x_heatmap'], data['y_heatmap'])
+            self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
+            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
+
 
         elif force_type == "g(dx,vij)+h(dx,vi)":
             Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, data['x_heatmap'], data['y_heatmap'])
@@ -461,6 +495,12 @@ class Plotter:
             self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist2, cmap='bwr')
             
         elif force_type == "g(dx,vij,vi)":
+            Hist = compute_phase_space_coverage_vij(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, self.Velocity_array, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'] )
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60, cmap='bwr')
+            
+        elif force_type == "g(dx,vij,vi)_poly":
             Hist = compute_phase_space_coverage_vij(self.Pairwise_distances_array, self.Pairwise_relative_velocities_array, self.Velocity_array, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'] )
             self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
             self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30, cmap='bwr')

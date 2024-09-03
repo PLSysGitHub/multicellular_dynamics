@@ -6,9 +6,9 @@ base_path_tom = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/"
 base_path = base_path_tom
 
 os.chdir(base_path)
-path_to_rep =  base_path + 'Inference'
+path_to_rep =  base_path + 'multicellular_dynamics/Inference'
 sys.path.append(path_to_rep)
-path_to_ULI = base_path + 'Inference/SIFI_markov_memory_v0.3.1/'
+path_to_ULI = base_path + 'multicellular_dynamics/Inference/SIFI_markov_memory_v0.3.1/'
 sys.path.append(path_to_ULI)
 
 import numpy as np
@@ -29,7 +29,7 @@ import SIFI_bases
 #############################################################################################################################
 
 single_cell_order = 1
-force_type = "g(r)r+h(r)dv"
+force_type = "g(dx,vij,vi)_poly"
 cell_type = 'MCF10A'    
 dim = 1
 
@@ -97,7 +97,13 @@ def kernel_function(r0, v0, sigma_r, sigma_v):
 def kernel_function_3d(r0, vij0, vi0, sigma_r, sigma_vij, sigma_vi):
     return lambda r, vij, vi: np.exp((-(r - r0) ** 2) / (2 * sigma_r) - ((vij - vij0) ** 2) / (2 * sigma_vij)- ((vi - vi0) ** 2) / (2 * sigma_vi))
 
-            
+def kernel_function_poly2(r0,vij0,exponents):
+    return lambda r, vij: np.exp(-(np.abs(r) / r0))*np.exp(-(np.abs(vij) / vij0))*np.power(r, exponents[1])*np.power(vij, exponents[0])
+
+def kernel_function_poly3(r0,vij0,v0,exponents):
+    return lambda r, vij, v: np.exp(-(np.abs(r) / r0))*np.exp(-(np.abs(vij) / vij0))*np.power(v, exponents[0])*np.power(r, exponents[2])*np.power(vij, exponents[1])
+  
+   
 if force_type == "g(r)r+h(r)dv":
     
     N = 6
@@ -171,6 +177,27 @@ elif force_type == "g(dx,dv)":
         'kernels_alignment': kernels_2
     }
     
+elif force_type == "g(dx,dv)_poly":
+    
+    r0 = 10
+    vij0 = 10
+    order = 3
+    all_exponents = [(i,j) for i in range(order+1) for j in range(order+1) if (i+j) in list(np.arange(1,order+1,2))]
+    N = len(all_exponents)
+    kernels_1 = []
+    kernels_2 = []
+    for n in np.arange(N):
+        kernels_2.append(kernel_function_poly2(r0,vij0,all_exponents[n]))
+    basis = {
+        'type': '    ',
+        'dim': dim,
+        'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+        'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+        'kernels': kernels_2,
+        'kernels_cohesion': kernels_1,
+        'kernels_alignment': kernels_2
+    }
+    
 elif force_type == "g(dx,vij)+h(dx,vi)":
     
     size = 40
@@ -224,6 +251,29 @@ elif force_type == "g(dx,vij,vi)":
         'kernels_cohesion': kernels_1,
         'kernels_alignment': kernels_2
     }
+        
+elif force_type == "g(dx,vij,vi)_poly":
+    
+    r0 = 10
+    vij0 = 10
+    v0 = 20
+    order = 3
+    all_exponents = [(i,j,k) for i in range(order+1) for j in range(order+1) for k in range(order+1) if (i+j+k) in list(np.arange(1,order+1,2))]
+    N = 10
+    
+    kernels_1 = []
+    kernels_2 = []
+    for n in np.arange(N):
+        kernels_2.append(kernel_function_poly3(r0,vij0,v0,all_exponents[n]))
+    basis = {
+        'type': 'twocell_general_basis_bram',
+        'dim': dim, 
+        'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+        'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
+        'kernels': kernels_2,
+        'kernels_cohesion': kernels_1,
+        'kernels_alignment': kernels_2
+    }
     
 elif force_type == "g(dx,vj,vi)":
     
@@ -253,6 +303,8 @@ elif force_type == "g(dx,vj,vi)":
         'kernels_cohesion': kernels_1,
         'kernels_alignment': kernels_2
     }
+    
+
 
 
 Inference = InferencePerformer(Data_exp, basis, single_cell_order, dim)
@@ -308,7 +360,7 @@ mkdir(plot_results_directory)
 evaluation_directory = base_path + "inference_results/evaluation_results" 
 mkdir(evaluation_directory)
 
-save = False
+save = True
 identifyer = f'cell_type={cell_type}_force_type={force_type}_number_of_basis_functions={N}_single_cell_order={single_cell_order}'
 
 if save:

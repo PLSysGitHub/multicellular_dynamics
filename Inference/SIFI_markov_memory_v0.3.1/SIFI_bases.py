@@ -593,8 +593,8 @@ def twocell_general_basis(functions_single,boundary,kernels,dim):
         Nparticles = X.shape[0]
         Xij = -X + X[:,None]
         Vij = -V + V[:,None]
-        np.einsum('iij->ij',Xij)[...] = np.inf
-        np.einsum('iij->ij',Vij)[...] = np.inf
+        np.einsum('iij->ij',Xij)[...] = 10000
+        np.einsum('iij->ij',Vij)[...] = 10000
         
         g_Rij_Vij = np.array([ f(Xij, Vij) for f in kernels ])
         # Combine the kernel index f and the spatial index m into a
@@ -607,26 +607,28 @@ def twocell_general_basis(functions_single,boundary,kernels,dim):
     return funcs
 
 
-def twocell_general_basis(functions_single,boundary,kernels,dim):
-    # A basis adapted to 2D self-propelled particles without alignment
-
-    def pair_align(X,V):
-        # X is a Nparticles x dim - shaped array.
-        Nparticles = X.shape[0]
-        Xij = -X + X[:,None]
-        Vij = -V + V[:,None]
-        np.einsum('iij->ij',Xij)[...] = np.inf
-        np.einsum('iij->ij',Vij)[...] = np.inf
-        
-        g_Rij_Vij = np.array([ f(Xij, Vij) for f in kernels ])
-        # Combine the kernel index f and the spatial index m into a
-        # single function index a:
-        f = np.einsum('fijm->fim',g_Rij_Vij)
-        return np.einsum('fim->ifm', f).reshape((Nparticles, dim*len(kernels)))
-    
-    funcs = lambda X,V :  np.array([ v for v in functions_single(X,V).T ]+[ v for v in boundary(X,V).T ]+[ v for v in pair_align(X,V).T ] ).T
-
-    return funcs
+# =============================================================================
+# def twocell_general_basis(functions_single,boundary,kernels,dim):
+#     # A basis adapted to 2D self-propelled particles without alignment
+# 
+#     def pair_align(X,V):
+#         # X is a Nparticles x dim - shaped array.
+#         Nparticles = X.shape[0]
+#         Xij = -X + X[:,None]
+#         Vij = -V + V[:,None]
+#         np.einsum('iij->ij',Xij)[...] = np.inf
+#         np.einsum('iij->ij',Vij)[...] = np.inf
+#         
+#         g_Rij_Vij = np.array([ f(Xij, Vij) for f in kernels ])
+#         # Combine the kernel index f and the spatial index m into a
+#         # single function index a:
+#         f = np.einsum('fijm->fim',g_Rij_Vij)
+#         return np.einsum('fim->ifm', f).reshape((Nparticles, dim*len(kernels)))
+#     
+#     funcs = lambda X,V :  np.array([ v for v in functions_single(X,V).T ]+[ v for v in boundary(X,V).T ]+[ v for v in pair_align(X,V).T ] ).T
+# 
+#     return funcs
+# =============================================================================
 
 def twocell_general_basis_v2(functions_single, boundary, kernels, dim):
     # A basis adapted to 2D self-propelled particles without alignment
@@ -637,11 +639,11 @@ def twocell_general_basis_v2(functions_single, boundary, kernels, dim):
         Xij = -X + X[:, None]
         Vi = V[:, None]  # Expand V to Nparticles x 1 x dim
         Vij = -V + V[:,None]
-        np.einsum('iij->ij', Xij)[...] = np.inf
-
+        np.einsum('iij->ij', Xij)[...] = 10000
+        
         # Apply each kernel function to Xij, Vi, and Vj
         g_Rij_Vi_Vj = np.array([f(Xij, Vij, Vi) for f in kernels])
-        
+
         # Combine the kernel index f and the spatial index m into a single function index a:
         f = np.einsum('fijm->fim', g_Rij_Vi_Vj)
         return np.einsum('fim->ifm', f).reshape((Nparticles, dim * len(kernels)))
