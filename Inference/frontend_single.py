@@ -259,7 +259,7 @@ elif force_type == "g(dx,vij,vi)_poly":
     v0 = 20
     order = 3
     all_exponents = [(i,j,k) for i in range(order+1) for j in range(order+1) for k in range(order+1) if (i+j+k) in list(np.arange(1,order+1,2))]
-    N = 10
+    N = len(all_exponents)
     
     kernels_1 = []
     kernels_2 = []
