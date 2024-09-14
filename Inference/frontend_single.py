@@ -189,14 +189,14 @@ elif force_type == "g(dx,dv)_poly":
     for n in np.arange(N):
         kernels_2.append(kernel_function_poly2(r0,vij0,all_exponents[n]))
     basis = {
-        'type': '    ',
+        'type': 'twocell_general_basis_tom',
         'dim': dim,
         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
         'boundary': SIFI_bases.boundary_basis(1, 41, boundary_centre),
         'kernels': kernels_2,
         'kernels_cohesion': kernels_1,
         'kernels_alignment': kernels_2
-    }
+        }
     
 elif force_type == "g(dx,vij)+h(dx,vi)":
     

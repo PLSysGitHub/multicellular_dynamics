@@ -78,9 +78,12 @@ class Plotter:
         elif force_type == "g(dx,vij)+h(dx,vi)":
             latex_force = r"g(\Delta x, \Delta v_{ij}) + h(\Delta x, v_{i})"
             
-        elif force_type == "g(dx,vij,vi)" or "g(dx,vij,vi)_poly":
+        elif force_type == "g(dx,vij,vi)":
             latex_force = r"g(\Delta x, \Delta v_{ij}, v_{i})"
         
+        elif force_type == "g(dx,vij,vi)_poly":
+            latex_force = r"g(\Delta x, \Delta v_{ij}, v_{i})"
+            
         elif force_type == "g(dx,vj,vi)":
             latex_force = r"g(\Delta x, v_{j}, v_{i})"
         
@@ -270,6 +273,8 @@ class Plotter:
                 ax42.set_xlabel(r"$\Delta x$", fontsize=14)
                 
         plt.savefig(save_path, bbox_inches = "tight", transparent = True, dpi = 200)
+        if show:
+            plt.show()
         plt.close(fig)
 
 

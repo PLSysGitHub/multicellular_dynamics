@@ -145,6 +145,46 @@ class StatisticCalculator():
 
         return sliding_events_sum, total_proximity_time, sliding_events, proximity_times / 2
     
+    def calculate_velocity_correlation_vs_distance_velocity(self, bins_r, bins_v):
+        distances = []
+        correlations = []
+        speeds = []
+        for t in range(self.timesteps):
+            for exp in range(self.N_part):
+                for i in range(self.max_number_of_cells):
+                    for j in range(i + 1, self.max_number_of_cells):
+                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                        valid_mask = ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0])
+                        distances.extend(dist[valid_mask])
+                        correlations.extend((np.sign(self.Velocity_array[exp, t, i, 0]) * np.sign(self.Velocity_array[exp, t, j, 0]))[valid_mask])
+                        speeds.extend(np.abs(self.Velocity_array[exp, t, i, 0][valid_mask]))
+
+        distances = np.array(distances)
+        correlations = np.array(correlations)
+        speeds = np.array(speeds)
+        
+        dbinr = np.diff(bins_r)[0]
+        dbinv = np.diff(bins_v)[0]
+        bin_means = np.zeros((len(bins_r)-1, len(bins_v)-1))
+        bin_sems = np.zeros((len(bins_r)-1, len(bins_v)-1))
+
+        for k in range(len(bins_r) - 1):
+            for l in range(len(bins_v) - 1):
+                
+                mask_r = (distances >= bins_r[k]) & (distances < bins_r[k + 1])
+                mask_v = (speeds >= bins_v[l]) & (speeds < bins_v[l + 1])
+                mask = np.logical_and(mask_r, mask_v)
+                
+                if len(mask)>0:
+                    bin_means[k,l] = np.nanmean(correlations[mask])
+                    bin_sems[k,l] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
+                else:
+                    bin_means[k,l] = np.nan
+                    bin_sems[k,l] = np.nan
+                
+        self.velocity_correlation_velocity = [bins_r[:-1]+dbinr/2, bins_v[:-1]+dbinv/2, bin_means, bin_sems]
+        return self.velocity_correlation_velocity
+    
     
     
 def compute_phase_space_coverage_2D(Positions, Velocities, x, y):
@@ -158,7 +198,7 @@ def compute_phase_space_coverage_2D(Positions, Velocities, x, y):
         
     all_positions = Positions.flatten()
     all_velocities = Velocities.flatten()
-    H, xedges, yedges = np.histogram2d(all_positions, all_velocities, bins = [bins_x, bins_y])
+    H, xedges, yedges = np.histogram2d(all_positions, all_velocities, bins = [bins_x, bins_y], density = False)
     
     return H
 

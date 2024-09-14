@@ -640,6 +640,7 @@ def twocell_general_basis_v2(functions_single, boundary, kernels, dim):
         Vi = V[:, None]  # Expand V to Nparticles x 1 x dim
         Vij = -V + V[:,None]
         np.einsum('iij->ij', Xij)[...] = 10000
+        np.einsum('iij->ij',Vij)[...] = 10000
         
         # Apply each kernel function to Xij, Vi, and Vj
         g_Rij_Vi_Vj = np.array([f(Xij, Vij, Vi) for f in kernels])

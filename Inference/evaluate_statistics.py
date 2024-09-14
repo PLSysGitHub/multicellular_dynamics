@@ -113,120 +113,7 @@ class Evaluate:
             self.r2_results_model[model] = self.calculate_r2_between_two_statistics(stat1, stat2)
 
         return self.r2_results_model
-    
-    
-    def calculate_r2_between_inferred_forces(self, basis, inference_results_exp, inference_results_model, force_type):
-        
-        dim_exp, order_exp, coef_kernel2_mem_exp, coef_kernel1_mem_exp, boundary_coef_mem_exp, single_cell_coef_mem_exp, coef_kernel2_exp, coef_kernel1_exp, boundary_coef_exp, single_cell_coef_exp = inference_results_exp
-        dim_model, order_model, coef_kernel2_mem_model, coef_kernel1_mem_model, boundary_coef_mem_model, single_cell_coef_mem_model, coef_kernel2_model, coef_kernel1_model, boundary_coef_model, single_cell_coef_model = inference_results_model
-        
-        if force_type == "g(r)r+h(r,dv)dv":
-            x_heatmap = np.linspace(0, 100, 100)
-            y_heatmap = np.linspace(0, 100, 100)
-        else:
-            x_heatmap = np.linspace(-100, 100, 50)
-            y_heatmap = np.linspace(-100, 100, 50)
-            
-        z_heatmap = np.linspace(-60, 60, 9)
-        
-        data_exp = {
-                    'x2': np.linspace(0, 100, 100),
-                    'functions_single_cell': [lambda v: v**i for i in range(1, self.order+1, 2)],  
-                    'single_cell_coef': single_cell_coef_exp,
-                    'single_cell_coef_mem': single_cell_coef_mem_exp,
-                    'x3': np.linspace(0, 100, 100),
-                    'functions_kernel1': basis['kernels_cohesion'],
-                    'coef_kernel1': coef_kernel1_exp,
-                    'coef_kernel1_mem': coef_kernel1_mem_exp,
-                    'x4': np.linspace(0, 100, 100),
-                    'functions_kernel2': basis['kernels_alignment'],
-                    'coef_kernel2': coef_kernel2_exp,
-                    'coef_kernel2_mem': coef_kernel2_mem_exp,
-                    'x_heatmap': x_heatmap,
-                    'y_heatmap': y_heatmap,
-                    'z_heatmap': z_heatmap
-                }
-        
-        data_model = {
-                    'x2': np.linspace(0, 100, 100),
-                    'functions_single_cell': [lambda v: v**i for i in range(1, self.order+1, 2)],  
-                    'single_cell_coef': single_cell_coef_model,
-                    'single_cell_coef_mem': single_cell_coef_mem_model,
-                    'x3': np.linspace(0, 100, 100),
-                    'functions_kernel1': basis['kernels_cohesion'],
-                    'coef_kernel1': coef_kernel1_model,
-                    'coef_kernel1_mem': coef_kernel1_mem_model,
-                    'x4': np.linspace(0, 100, 100),
-                    'functions_kernel2': basis['kernels_alignment'],
-                    'coef_kernel2': coef_kernel2_model,
-                    'coef_kernel2_mem': coef_kernel2_mem_model,
-                    'x_heatmap': x_heatmap,
-                    'y_heatmap': y_heatmap,
-                    'z_heatmap': z_heatmap
-                }
-        
-        if force_type == "g(r)r+h(r)dv":
-            
-            F_exp_1 = sum(c * f(data_exp['x3']) for f, c in zip(data_exp['functions_kernel1'], data_exp['coef_kernel1']))
-            F_model_1 = sum(c * f(data_model['x3']) for f, c in zip(data_model['functions_kernel1'], data_model['coef_kernel1']))
-            
-            F_exp_2 = sum(c * f(data_exp['x4']) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2']))
-            F_model_2 = sum(c * f(data_model['x4']) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2']))
-            
-            SS_res_1 = np.sum((F_exp_1 - F_model_1)**2)
-            SS_tot_1 = np.sum((F_exp_1 - np.nanmean(F_exp_1))**2)
-            R2_1 = 1 - SS_res_1/SS_tot_1
-            
-            SS_res_2 = np.sum((F_exp_2 - F_model_2)**2)
-            SS_tot_2 = np.sum((F_exp_2 - np.nanmean(F_exp_2))**2)
-            R2_2 = 1 - SS_res_2/SS_tot_2
-            
-            R2 = np.nanmean([R2_1, R2_2])
-            
-        elif force_type == "g(r)r+h(r,dv)dv":
-            
-            F_exp_line = sum(c * f(data_exp['x3']) for f, c in zip(data_exp['functions_kernel1'], data_exp['coef_kernel1']))
-            F_model_line = sum(c * f(data_model['x3']) for f, c in zip(data_model['functions_kernel1'], data_model['coef_kernel1']))
-                        
-            X, Y = np.meshgrid(data_exp['x_heatmap'], data_exp['y_heatmap'])
-
-            F_exp = sum(c * f(X, Y) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2_mem']))
-            F_model = sum(c * f(X, Y) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2_mem']))
-            
-            SS_res_1 = np.sum((F_exp_line - F_model_line)**2)
-            SS_tot_1 = np.sum((F_exp_line - np.nanmean(F_exp_line))**2)
-            R2_1 = 1 - SS_res_1/SS_tot_1
-            
-            SS_res_2 = np.sum((F_exp - F_model)**2)
-            SS_tot_2 = np.sum((F_exp - np.nanmean(F_exp))**2)
-            R2_2 = 1 - SS_res_2/SS_tot_2
-            
-            R2 = np.nanmean([R2_1, R2_2])
-            
-        elif force_type == "g(dx,dv)":
-            
-            X, Y = np.meshgrid(data_exp['x_heatmap'], data_exp['y_heatmap'])
-
-            F_exp = sum(c * f(X, Y) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2_mem']))
-            F_model = sum(c * f(X, Y) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2_mem']))
-            
-            SS_res = np.sum((F_exp - F_model)**2)
-            SS_tot = np.sum((F_exp - np.nanmean(F_exp))**2)
-            R2 = 1 - SS_res/SS_tot
-        
-        elif force_type == "g(dx,vij,vi)":
-                    
-            X, Y, Z = np.meshgrid(data_exp['x_heatmap'], data_exp['y_heatmap'], data_exp['z_heatmap'], indexing='ij')
-            
-            F_exp = sum(c * f(X, Y, Z) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2_mem']))
-            F_model = sum(c * f(X, Y, Z) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2_mem']))
-        
-            SS_res = np.sum((F_exp - F_model)**2)
-            SS_tot = np.sum((F_exp - np.nanmean(F_exp))**2)
-            R2 = 1 - SS_res/SS_tot
-            
-        return R2
-    
+       
     
     def calculate_final_scores(self):
         """
@@ -325,3 +212,139 @@ class Evaluate:
             print("Final Scores for Each Model:")
             for model, scores in self.final_scores.items():
                 print(f"{model}: Mean R² = {scores['mean_r2']:.3f}, Min R² = {scores['min_r2']:.3f}")
+                
+                
+def calculate_r2_between_inferred_forces(basis, inference_results_exp, inference_results_model, force_type, order):
+    
+    dim_exp, order_exp, coef_kernel2_mem_exp, coef_kernel1_mem_exp, boundary_coef_mem_exp, single_cell_coef_mem_exp, coef_kernel2_exp, coef_kernel1_exp, boundary_coef_exp, single_cell_coef_exp = inference_results_exp
+    dim_model, order_model, coef_kernel2_mem_model, coef_kernel1_mem_model, boundary_coef_mem_model, single_cell_coef_mem_model, coef_kernel2_model, coef_kernel1_model, boundary_coef_model, single_cell_coef_model = inference_results_model
+    
+    if force_type == "g(r)r+h(r,dv)dv":
+        x_heatmap = np.linspace(0, 100, 100)
+        y_heatmap = np.linspace(0, 100, 100)
+    else:
+        x_heatmap = np.linspace(-100, 100, 50)
+        y_heatmap = np.linspace(-100, 100, 50)
+        
+    z_heatmap = np.linspace(-60, 60, 9)
+    
+    data_exp = {
+                'x2': np.linspace(0, 100, 100),
+                'functions_single_cell': [lambda v: v**i for i in range(1, order+1, 2)],  
+                'single_cell_coef': single_cell_coef_exp,
+                'single_cell_coef_mem': single_cell_coef_mem_exp,
+                'x3': np.linspace(0, 100, 100),
+                'functions_kernel1': basis['kernels_cohesion'],
+                'coef_kernel1': coef_kernel1_exp,
+                'coef_kernel1_mem': coef_kernel1_mem_exp,
+                'x4': np.linspace(0, 100, 100),
+                'functions_kernel2': basis['kernels_alignment'],
+                'coef_kernel2': coef_kernel2_exp,
+                'coef_kernel2_mem': coef_kernel2_mem_exp,
+                'x_heatmap': x_heatmap,
+                'y_heatmap': y_heatmap,
+                'z_heatmap': z_heatmap
+            }
+    
+    data_model = {
+                'x2': np.linspace(0, 100, 100),
+                'functions_single_cell': [lambda v: v**i for i in range(1, order+1, 2)],  
+                'single_cell_coef': single_cell_coef_model,
+                'single_cell_coef_mem': single_cell_coef_mem_model,
+                'x3': np.linspace(0, 100, 100),
+                'functions_kernel1': basis['kernels_cohesion'],
+                'coef_kernel1': coef_kernel1_model,
+                'coef_kernel1_mem': coef_kernel1_mem_model,
+                'x4': np.linspace(0, 100, 100),
+                'functions_kernel2': basis['kernels_alignment'],
+                'coef_kernel2': coef_kernel2_model,
+                'coef_kernel2_mem': coef_kernel2_mem_model,
+                'x_heatmap': x_heatmap,
+                'y_heatmap': y_heatmap,
+                'z_heatmap': z_heatmap
+            }
+    
+    if force_type == "g(r)r+h(r)dv":
+        
+        F_exp_1 = sum(c * f(data_exp['x3']) for f, c in zip(data_exp['functions_kernel1'], data_exp['coef_kernel1']))
+        F_model_1 = sum(c * f(data_model['x3']) for f, c in zip(data_model['functions_kernel1'], data_model['coef_kernel1']))
+        
+        F_exp_2 = sum(c * f(data_exp['x4']) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2']))
+        F_model_2 = sum(c * f(data_model['x4']) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2']))
+        
+        SS_res_1 = np.sum((F_exp_1 - F_model_1)**2)
+        SS_tot_1 = np.sum((F_exp_1 - np.nanmean(F_exp_1))**2)
+        R2_1 = 1 - SS_res_1/SS_tot_1
+        
+        SS_res_2 = np.sum((F_exp_2 - F_model_2)**2)
+        SS_tot_2 = np.sum((F_exp_2 - np.nanmean(F_exp_2))**2)
+        R2_2 = 1 - SS_res_2/SS_tot_2
+        
+        R2 = np.nanmean([R2_1, R2_2])
+        
+    elif force_type == "g(r)r+h(r,dv)dv":
+        
+        F_exp_line = sum(c * f(data_exp['x3']) for f, c in zip(data_exp['functions_kernel1'], data_exp['coef_kernel1']))
+        F_model_line = sum(c * f(data_model['x3']) for f, c in zip(data_model['functions_kernel1'], data_model['coef_kernel1']))
+                    
+        X, Y = np.meshgrid(data_exp['x_heatmap'], data_exp['y_heatmap'])
+
+        F_exp = sum(c * f(X, Y) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2_mem']))
+        F_model = sum(c * f(X, Y) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2_mem']))
+        
+        SS_res_1 = np.sum((F_exp_line - F_model_line)**2)
+        SS_tot_1 = np.sum((F_exp_line - np.nanmean(F_exp_line))**2)
+        R2_1 = 1 - SS_res_1/SS_tot_1
+        
+        SS_res_2 = np.sum((F_exp - F_model)**2)
+        SS_tot_2 = np.sum((F_exp - np.nanmean(F_exp))**2)
+        R2_2 = 1 - SS_res_2/SS_tot_2
+        
+        R2 = np.nanmean([R2_1, R2_2])
+        
+    elif force_type == "g(dx,dv)":
+        
+        X, Y = np.meshgrid(data_exp['x_heatmap'], data_exp['y_heatmap'])
+
+        F_exp = sum(c * f(X, Y) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2_mem']))
+        F_model = sum(c * f(X, Y) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2_mem']))
+        
+        SS_res = np.sum((F_exp - F_model)**2)
+        SS_tot = np.sum((F_exp - np.nanmean(F_exp))**2)
+        R2 = 1 - SS_res/SS_tot
+        
+    elif force_type == "g(dx,dv)_poly":
+        
+        X, Y = np.meshgrid(data_exp['x_heatmap'], data_exp['y_heatmap'])
+
+        F_exp = sum(c * f(X, Y) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2_mem']))
+        F_model = sum(c * f(X, Y) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2_mem']))
+        
+        SS_res = np.sum((F_exp - F_model)**2)
+        SS_tot = np.sum((F_exp - np.nanmean(F_exp))**2)
+        R2 = 1 - SS_res/SS_tot
+    
+    elif force_type == "g(dx,vij,vi)":
+                
+        X, Y, Z = np.meshgrid(data_exp['x_heatmap'], data_exp['y_heatmap'], data_exp['z_heatmap'], indexing='ij')
+        
+        F_exp = sum(c * f(X, Y, Z) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2_mem']))
+        F_model = sum(c * f(X, Y, Z) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2_mem']))
+    
+        SS_res = np.sum((F_exp - F_model)**2)
+        SS_tot = np.sum((F_exp - np.nanmean(F_exp))**2)
+        R2 = 1 - SS_res/SS_tot
+        
+    elif force_type == "g(dx,vij,vi)_poly":
+                
+        X, Y, Z = np.meshgrid(data_exp['x_heatmap'], data_exp['y_heatmap'], data_exp['z_heatmap'], indexing='ij')
+        
+        F_exp = sum(c * f(X, Y, Z) for f, c in zip(data_exp['functions_kernel2'], data_exp['coef_kernel2_mem']))
+        F_model = sum(c * f(X, Y, Z) for f, c in zip(data_model['functions_kernel2'], data_model['coef_kernel2_mem']))
+    
+        SS_res = np.sum((F_exp - F_model)**2)
+        SS_tot = np.sum((F_exp - np.nanmean(F_exp))**2)
+        R2 = 1 - SS_res/SS_tot
+        
+    return R2
+                
