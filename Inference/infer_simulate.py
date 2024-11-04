@@ -26,8 +26,8 @@ class InferencePerformer:
     def perform_inference(self):
         # Perform the inference for memory and without memory effects
         
-        self.F_ansatz_mem, self.F_coefficients_mem, self.D_coefficients_mem = self.ULI_memory(self.processed_data, self.T_data, self.processed_data_mem)
-        self.F_ansatz_no, self.F_coefficients_no, self.D_coefficients_no = self.ULI_no_memory(self.processed_data, self.T_data, self.processed_data_mem_zero)
+        self.F_ansatz_mem, self.F_coefficients_mem, self.D_coefficients_mem, self.partial_information = self.ULI_memory(self.processed_data, self.T_data, self.processed_data_mem)
+        self.F_ansatz_no, self.F_coefficients_no, self.D_coefficients_no, self.partial_information = self.ULI_no_memory(self.processed_data, self.T_data, self.processed_data_mem_zero)
         
         self.parameters = [self.F_coefficients_no, self.F_coefficients_mem]
         self.ansatzs = [self.F_ansatz_no, self.F_ansatz_mem]
@@ -62,8 +62,9 @@ class InferencePerformer:
         F_ansatz_mem = S2_mem.F_ansatz
         F_coefficients_mem = S2_mem.F_coefficients
         D_coefficients_mem = S2_mem.D_average
-
-        return F_ansatz_mem, F_coefficients_mem, D_coefficients_mem
+        partial_information = S2_mem.partial_information
+        
+        return F_ansatz_mem, F_coefficients_mem, D_coefficients_mem, partial_information
     
     
     def ULI_no_memory(self, processed_data, T_data, processed_data_mem_zero):
@@ -77,8 +78,9 @@ class InferencePerformer:
         F_ansatz_no = S2_mem.F_ansatz
         D_coefficients_no = S2_mem.D_average
         F_coefficients_no = S2_mem.F_coefficients
-
-        return F_ansatz_no, F_coefficients_no, D_coefficients_no
+        partial_information = S2_mem.partial_information
+        
+        return F_ansatz_no, F_coefficients_no, D_coefficients_no, partial_information
     
     
     def extract_coefficients(self, F_coefficients, kernels_1, kernels_2):
@@ -118,7 +120,7 @@ class InferencePerformer:
 
             memory_kernel_values_cutoff = memory_kernel_values[:cutoff_index]
 
-            pos_x = 400 * np.random.rand(N_particles, dim)
+            pos_x = np.random.rand(N_particles, dim)
             vel_x = np.zeros((N_particles, dim))
             v_memory_list = np.zeros((N, N_particles, dim))
 

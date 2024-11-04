@@ -1,7 +1,7 @@
 import numpy as np
 
 class Multicellular_data:
-    def __init__(self, Data_array, deltat, tau_inf, factor):
+    def __init__(self, Data_array, deltat, tau_inf, factor, factor_divide):
         
         self.Data_array = Data_array
         self.preprocess_data() # KEEEEEPP HEEEEERRREEEE
@@ -12,6 +12,7 @@ class Multicellular_data:
         self.time_exp_list = np.arange(0, self.timesteps * self.deltat, self.deltat)
         self.tau_inf = tau_inf
         self.factor = factor
+        self.factor_divide = factor_divide
         self.calculate_velocities()
         self.calculate_position_and_velocity_differences()
         
@@ -70,7 +71,7 @@ class Multicellular_data:
 
         for exp in range(self.N_part):
             for timepoint in range(self.timesteps - 3):
-                window = self.Data_array[exp, timepoint:timepoint+4, :, 0:1]
+                window = self.Data_array[exp, timepoint:timepoint+4, :, 0:1]/self.factor_divide
                 transformed_data.append(window)
 
         self.transformed_data_array = np.array(transformed_data)
@@ -95,7 +96,7 @@ class Multicellular_data:
 
         for exp in range(self.N_part):
             for timepoint in range(self.timesteps - 3):
-                window = self.memory_effect[exp, timepoint:timepoint+4, :, :]
+                window = self.memory_effect[exp, timepoint:timepoint+4, :, :]/self.factor_divide
                 transformed_data_mem.append(window)
 
         self.transformed_data_mem_array = np.array(transformed_data_mem)
