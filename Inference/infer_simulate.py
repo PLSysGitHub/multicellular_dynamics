@@ -37,14 +37,14 @@ class InferencePerformer:
         
         self.inference_results = [self.dim, self.order, self.coef_kernel2_mem, self.coef_kernel1_mem, self.boundary_coef_mem, self.single_cell_coef_mem, self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef]
     
-    def perform_simulations(self, N_particles, oversample, repeats):
+    def perform_simulations(self, N_particles, oversample, repeats, factor_divide):
         
         self.dt_sim = self.deltat / oversample  # Time step size
         N_steps = self.timesteps * oversample  # Number of time steps
         noise_std = np.sqrt(2 * self.D_coefficients_mem[0][0]) * (1 / np.sqrt(self.dt_sim))  # Standard deviation of the noise
                         
-        self.Data_array_sim_no, self.Velocity_array_sim_no, succes_no = self.simulate_cells(self.F_ansatz_no, 0, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std)
-        self.Data_array_sim_mem, self.Velocity_array_sim_mem, succes_mem = self.simulate_cells(self.F_ansatz_mem, 1, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std)
+        self.Data_array_sim_no, self.Velocity_array_sim_no, succes_no = self.simulate_cells(self.F_ansatz_no, 0, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide)
+        self.Data_array_sim_mem, self.Velocity_array_sim_mem, succes_mem = self.simulate_cells(self.F_ansatz_mem, 1, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide)
         self.time_sim = np.arange(0,N_steps)*self.dt_sim
         self.time_sim_oversampled = np.arange(0,self.timesteps)*self.deltat
         
@@ -97,7 +97,7 @@ class InferencePerformer:
         return coef_kernel2, coef_kernel1, boundary_coef, single_cell_coef
     
     
-    def simulate_cells(self, F_ansatz, idx, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std):
+    def simulate_cells(self, F_ansatz, idx, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide):
         
         v_stat_list = np.zeros((repeats, N, N_particles, dim))
         pos_stat_list = np.zeros((repeats, N, N_particles, dim))
@@ -120,7 +120,7 @@ class InferencePerformer:
 
             memory_kernel_values_cutoff = memory_kernel_values[:cutoff_index]
 
-            pos_x = np.random.rand(N_particles, dim)
+            pos_x = np.random.uniform(20,460, size = (N_particles, dim))/factor_divide
             vel_x = np.zeros((N_particles, dim))
             v_memory_list = np.zeros((N, N_particles, dim))
 

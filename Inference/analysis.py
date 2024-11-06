@@ -39,17 +39,21 @@ class StatisticCalculator():
         return self.autocorrelation_results
 
     
-    def calculate_velocity_correlation_vs_distance(self, bins):
+    def calculate_velocity_correlation_vs_distance(self, bins, cutoff):
         distances = []
         correlations = []
-        for t in range(self.timesteps):
-            for exp in range(self.N_part):
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
                 for i in range(self.max_number_of_cells):
-                    for j in range(i + 1, self.max_number_of_cells):
+                    for j in range(i+1, self.max_number_of_cells):
+
                         dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
-                        valid_mask = ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0])
-                        distances.extend(dist[valid_mask])
-                        correlations.extend((self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])[valid_mask])
+                        
+                        if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
+                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff:
+                        
+                                distances.append(dist)
+                                correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
 
         distances = np.array(distances)
         correlations = np.array(correlations)
@@ -156,13 +160,15 @@ class StatisticCalculator():
                         dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
                         valid_mask = ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0])
                         distances.extend(dist[valid_mask])
-                        correlations.extend((np.sign(self.Velocity_array[exp, t, i, 0]) * np.sign(self.Velocity_array[exp, t, j, 0]))[valid_mask])
-                        speeds.extend(np.abs(self.Velocity_array[exp, t, i, 0][valid_mask]))
+                        #correlations.extend((np.sign(self.Velocity_array[exp, t, i, 0]) * np.sign(self.Velocity_array[exp, t, j, 0]))[valid_mask])
+                        correlations.extend((self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])[valid_mask])
+                        #correlations.extend((self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0] / np.abs(self.Velocity_array[exp, t, i, 0]))[valid_mask])
+                        speeds.extend(np.abs(self.Velocity_array[exp, t, j, 0][valid_mask]))
 
         distances = np.array(distances)
         correlations = np.array(correlations)
         speeds = np.array(speeds)
-        
+                
         dbinr = np.diff(bins_r)[0]
         dbinv = np.diff(bins_v)[0]
         bin_means = np.zeros((len(bins_r)-1, len(bins_v)-1))
@@ -174,7 +180,7 @@ class StatisticCalculator():
                 mask_r = (distances >= bins_r[k]) & (distances < bins_r[k + 1])
                 mask_v = (speeds >= bins_v[l]) & (speeds < bins_v[l + 1])
                 mask = np.logical_and(mask_r, mask_v)
-                
+                               
                 if len(mask)>0:
                     bin_means[k,l] = np.nanmean(correlations[mask])
                     bin_sems[k,l] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
