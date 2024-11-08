@@ -3,6 +3,7 @@ import numpy as np
 class Multicellular_data:
     def __init__(self, Data_array, deltat, tau_inf, factor, factor_divide):
         
+        self.rng = np.random.default_rng()
         self.Data_array = Data_array
         self.preprocess_data() # KEEEEEPP HEEEEERRREEEE
         self.N_part = self.Data_array.shape[0]
@@ -14,9 +15,23 @@ class Multicellular_data:
         self.factor = factor
         self.factor_divide = factor_divide
         self.calculate_velocities()
+        self.bootstrapp_data()
         self.calculate_position_and_velocity_differences()
         
         
+    def bootstrapp_data(self):
+        
+        random_index = self.rng.choice(np.arange(0,self.N_part), self.N_part, replace = True)
+        
+        self.Data_array_bootstrapped = np.zeros_like(self.Data_array)
+        self.Velocity_array_bootstrapped = np.zeros_like(self.Velocity_array)
+        
+        for i_boot,i in enumerate(random_index):
+            
+            self.Data_array_bootstrapped[i_boot] = self.Data_array[i]
+            self.Velocity_array_bootstrapped[i_boot] = self.Velocity_array[i]
+            
+    
     def calculate_velocities(self):
         self.Velocity_array = np.zeros((self.N_part, self.timesteps, self.max_number_of_cells, 1))
         for k in range(self.N_part):
@@ -131,5 +146,18 @@ class Multicellular_data:
         self.processed_data_mem_zero = []
         for mem in self.processed_data_mem:
             self.processed_data_mem_zero.append(np.zeros_like(mem))
-
+            
+            
+        random_index = np.random.choice(np.arange(0,len(self.processed_data)), len(self.processed_data), replace = True)
+        
+        self.processed_data_bootstrapped = []
+        self.processed_data_mem_bootstrapped = []
+        self.processed_data_mem_zero_bootstrapped = []
+        
+        for i in random_index:
+            
+            self.processed_data_bootstrapped.append(self.processed_data[i])
+            self.processed_data_mem_bootstrapped.append(self.processed_data_mem[i])
+            self.processed_data_mem_zero_bootstrapped.append(self.processed_data_mem_zero[i])
+                    
         return self.processed_data, self.processed_data_mem, self.T_data, self.boundary_centre, self.processed_data_mem_zero

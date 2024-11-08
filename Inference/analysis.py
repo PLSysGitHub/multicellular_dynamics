@@ -1,9 +1,14 @@
 import numpy as np
 
 class StatisticCalculator():
-    def __init__(self, Multicellular_data, pairwise = True):
+    def __init__(self, Multicellular_data, pairwise = True, bootstrapp = False):
         
         self.Data_array = Multicellular_data.Data_array
+        self.Velocity_array = Multicellular_data.Velocity_array
+        
+        if bootstrapp:
+          self.Data_array,self.Velocity_array = Multicellular_data.Data_array_bootstrapped, Multicellular_data.Velocity_array_bootstrapped
+        
         self.N_part = Multicellular_data.N_part
         self.timesteps = Multicellular_data.timesteps
         self.max_number_of_cells = Multicellular_data.max_number_of_cells
@@ -11,12 +16,12 @@ class StatisticCalculator():
         self.time_exp_list = Multicellular_data.time_exp_list
         self.tau_inf = Multicellular_data.tau_inf
         self.factor = Multicellular_data.factor
-        self.Velocity_array = Multicellular_data.Velocity_array
         
         if pairwise:
             self.Pairwise_distances_array = Multicellular_data.Pairwise_distances_array
             self.Pairwise_relative_velocities_array = Multicellular_data.Pairwise_relative_velocities_array
             
+
     def velocity_autocorrelation(self):
         self.autocorrelation = np.zeros((self.N_part, self.timesteps))
         
@@ -59,8 +64,8 @@ class StatisticCalculator():
         correlations = np.array(correlations)
         
         dbin = np.diff(bins)[0]
-        bin_means = np.zeros_like(bins[:-1])
-        bin_sems = np.zeros_like(bins[:-1])
+        bin_means = np.zeros(len(bins[:-1]))*np.nan
+        bin_sems = np.zeros(len(bins[:-1]))*np.nan
 
         for k in range(len(bins) - 1):
             mask = (distances >= bins[k]) & (distances < bins[k + 1])
@@ -70,7 +75,7 @@ class StatisticCalculator():
             else:
                 bin_means[k] = np.nan
                 bin_sems[k] = np.nan
-                
+        
         self.velocity_correlation = [bins[:-1]+dbin/2, bin_means, bin_sems]
         return self.velocity_correlation
     
@@ -171,8 +176,8 @@ class StatisticCalculator():
                 
         dbinr = np.diff(bins_r)[0]
         dbinv = np.diff(bins_v)[0]
-        bin_means = np.zeros((len(bins_r)-1, len(bins_v)-1))
-        bin_sems = np.zeros((len(bins_r)-1, len(bins_v)-1))
+        bin_means = np.zeros((len(bins_r)-1, len(bins_v)-1))*np.nan
+        bin_sems = np.zeros((len(bins_r)-1, len(bins_v)-1))*np.nan
 
         for k in range(len(bins_r) - 1):
             for l in range(len(bins_v) - 1):

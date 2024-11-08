@@ -5,7 +5,7 @@ import seaborn as sns
 import sklearn.metrics 
 
 class Evaluate:
-    def __init__(self, exp_statistics, sim_statistics_1, sim_statistics_2, save_path, N):
+    def __init__(self, exp_statistics, sim_statistics_1, sim_statistics_2, save_path, N, bootstrapping):
         """
         Initialize the Evaluate class.
 
@@ -19,6 +19,7 @@ class Evaluate:
         self.sim_statistics_2 = sim_statistics_2
         self.save_path = save_path
         self.N = N
+        self.bootstrapping = bootstrapping
         self.r2_results = {}
         self.final_scores = {}   
     
@@ -71,7 +72,81 @@ class Evaluate:
         r2_dic['Sliding Frequency'] = 1-(np.abs(y_true-y_pred))/y_true
 
         return r2_dic
+    
+    def calculate_weighted_r2_between_two_statistics(self, stat1, stat2):
+        
+        t_max = 100
+        
+        r2_dic = {}
+        
+        # Velocity Autocorrelation (Log-transformed)
+                
+        y_true = stat1.autocorrelation_results[1][:t_max]
+        y_pred = stat2.autocorrelation_results[1][:t_max]
+        
+        # Apply logarithmic transformation, handling non-positive values by masking
+        mask2 = (y_true > 0.05) & (y_pred > 0.05)  # Only take positive values for log
+        y_true_log = np.log(y_true[mask2])
+        y_pred_log = np.log(y_pred[mask2])
+        error_true = stat1.autocorrelation_results[2][:t_max][mask2]
+        error_pred = stat2.autocorrelation_results[2][:t_max][mask2]
+        total_error = np.sqrt((error_true/y_true_log)**2 + (error_pred/y_pred_log)**2)
+        mask = ~np.isnan(y_true_log) & ~np.isnan(y_pred_log) & ~np.isnan(total_error)
+                
+        r2_dic['Autocorrelation'] = sklearn.metrics.r2_score(y_true_log[mask], y_pred_log[mask], sample_weight = total_error[mask])
 
+        
+        # Velocity Correlation vs Distance
+        y_true = stat1.velocity_correlation[1]
+        y_pred = stat2.velocity_correlation[1]
+        error_true = stat1.velocity_correlation[2]
+        error_pred = stat2.velocity_correlation[2]
+        total_error = np.sqrt(error_true**2 + error_pred**2)
+        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+        r2_dic['Velocity Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask], sample_weight = total_error[mask])
+        
+        # Velocity Correlation vs Distance and velocity
+        y_true = stat1.velocity_correlation_velocity[2].flatten()
+        y_pred = stat2.velocity_correlation_velocity[2].flatten()
+        error_true = stat1.velocity_correlation_velocity[3].flatten()
+        error_pred = stat2.velocity_correlation_velocity[3].flatten()
+        total_error = np.sqrt(error_true**2 + error_pred**2)
+        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+        r2_dic['Velocity Correlation Velocity'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask], sample_weight = total_error[mask])
+        
+        # Distance Distribution
+        y_true = stat1.distance_distribution[1]
+        y_pred = stat2.distance_distribution[1]
+        error_true = stat1.distance_distribution[2]
+        error_pred = stat2.distance_distribution[2]
+        
+        total_error = np.sqrt(error_true**2 + error_pred**2)
+        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+        r2_dic['Pair Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask], sample_weight = total_error[mask])
+        
+        # Velocity PDF
+        y_true = stat1.velocity_pdf[1]
+        y_pred = stat2.velocity_pdf[1]
+        error_true = stat1.velocity_pdf[2]
+        error_pred = stat2.velocity_pdf[2]
+        total_error = np.sqrt(error_true**2 + error_pred**2)
+        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+        r2_dic['Velocity Distribution'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask], sample_weight = total_error[mask])
+        
+        # Sliding Stats
+        if self.bootstrapping:
+            y_true = stat1.sliding_statistics[0]
+            y_pred = stat2.sliding_statistics[0]
+            error_true = stat1.sliding_statistics[4]
+            error_pred = stat2.sliding_statistics[4]
+            total_error = np.sqrt(error_true**2 + error_pred**2)
+            r2_dic['Sliding Frequency'] = 1-((y_true-y_pred)**2)/total_error
+        else:
+            y_true = stat1.sliding_statistics[0]
+            y_pred = stat2.sliding_statistics[0]
+            r2_dic['Sliding Frequency'] = 1-(np.abs(y_true-y_pred))/y_true
+
+        return r2_dic
     
     def calculate_r2_between_experiment_and_models(self):
         """
@@ -87,7 +162,7 @@ class Evaluate:
         for model, sim_statistics in zip(self.r2_results.keys(), 
                                          [self.sim_statistics_1, self.sim_statistics_2]):
             
-            self.r2_results[model] = self.calculate_r2_between_two_statistics(self.exp_statistics, sim_statistics)
+            self.r2_results[model] = self.calculate_weighted_r2_between_two_statistics(self.exp_statistics, sim_statistics)
             
         return self.r2_results
 
@@ -154,6 +229,8 @@ class Evaluate:
         """
         Plot a heatmap of the R² values with a customized appearance.
         """
+        plt.style.use('dark_background')
+        
         # Convert dictionary to DataFrame for plotting
         data = pd.DataFrame(self.r2_results)
         

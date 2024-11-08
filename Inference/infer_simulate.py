@@ -8,12 +8,18 @@ from StochasticInertialForceInference import StochasticInertialForceInference
 from StochasticInertialForceInference import StochasticTrajectoryData
 
 class InferencePerformer:
-    def __init__(self, Multicellular_data, basis, order, dim):
+    def __init__(self, Multicellular_data, basis, order, dim, bootstrapped):
         
-        self.processed_data = Multicellular_data.processed_data
+        if not bootstrapped:
+            self.processed_data = Multicellular_data.processed_data
+            self.processed_data_mem = Multicellular_data.processed_data_mem
+            self.processed_data_mem_zero = Multicellular_data.processed_data_mem_zero
+        else:
+            self.processed_data = Multicellular_data.processed_data_bootstrapped
+            self.processed_data_mem = Multicellular_data.processed_data_mem_bootstrapped
+            self.processed_data_mem_zero = Multicellular_data.processed_data_mem_zero_bootstrapped
+            
         self.T_data = Multicellular_data.T_data
-        self.processed_data_mem = Multicellular_data.processed_data_mem
-        self.processed_data_mem_zero = Multicellular_data.processed_data_mem_zero
         self.basis = basis
         self.order = order
         self.dim = dim
