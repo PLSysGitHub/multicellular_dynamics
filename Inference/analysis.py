@@ -1,14 +1,12 @@
 import numpy as np
 
 class StatisticCalculator():
-    def __init__(self, Multicellular_data, pairwise = True, bootstrapp = False):
+    def __init__(self, Multicellular_data, pairwise = True, bootstrapp = False, N_boot = 40):
         
         self.Data_array = Multicellular_data.Data_array
         self.Velocity_array = Multicellular_data.Velocity_array
-        
-        if bootstrapp:
-          self.Data_array,self.Velocity_array = Multicellular_data.Data_array_bootstrapped, Multicellular_data.Velocity_array_bootstrapped
-        
+        self.bootstrapp = bootstrapp
+        self.N_boot = N_boot
         self.N_part = Multicellular_data.N_part
         self.timesteps = Multicellular_data.timesteps
         self.max_number_of_cells = Multicellular_data.max_number_of_cells
@@ -16,33 +14,85 @@ class StatisticCalculator():
         self.time_exp_list = Multicellular_data.time_exp_list
         self.tau_inf = Multicellular_data.tau_inf
         self.factor = Multicellular_data.factor
+        self.rng = np.random.default_rng()
         
         if pairwise:
             self.Pairwise_distances_array = Multicellular_data.Pairwise_distances_array
             self.Pairwise_relative_velocities_array = Multicellular_data.Pairwise_relative_velocities_array
             
+    def bootstrap_mean_list(self,list_for_bootstrapping, N_boot):
+        
+        all_means = []
+        for n in range(N_boot):
+            bootstrapped_list = self.rng.choice(list_for_bootstrapping, len(list_for_bootstrapping), replace = True)
+            all_means.append(np.nanmean(bootstrapped_list))
+            
+        return np.nanmean(np.array(all_means)), np.nanstd(np.array(all_means))
+    
+    def bootstrap_distribution(self,list_for_bootstrapping, N_boot, bins):
+        
+        all_hists = []
+        for n in range(N_boot):
+            bootstrapped_list = self.rng.choice(list_for_bootstrapping, len(list_for_bootstrapping), replace = True)
+            hist, bin_edges = np.histogram(bootstrapped_list, bins=bins, density=True)
+            all_hists.append(hist)
+            
+        return np.nanmean(np.array(all_hists), axis = 0), np.nanstd(np.array(all_hists), axis = 0), bin_edges
+            
+    def bootsrap_array(self):
+        
+        random_index = self.rng.choice(np.arange(0,self.N_part), self.N_part, replace = True)
+        Data_array_bootstrapped = np.zeros_like(self.Data_array)
+        for i_boot,i in enumerate(random_index):
+            Data_array_bootstrapped[i_boot] = self.Data_array[i]
+        
+        return Data_array_bootstrapped
+        
+            
+    def run_statistic_calculation(self, bins_r, bins_v, bins_v2, cutoff):
+        
+        autocorrelation_results = self.velocity_autocorrelation()
+        bins_vel_corr = bins_v
+        velocity_correlation = self.calculate_velocity_correlation_vs_distance(bins_vel_corr, cutoff)
+        bins_dis = bins_r
+        distance_distribution = self.calculate_distance_distribution(bins_dis)
+        bins_vel_pdf = bins_v2
+        velocity_pdf = self.calculate_velocity_pdf(bins_vel_pdf)
+        sliding_statistics = self.calculate_sliding_statistics(distance_threshold=30)
+        bins_r = bins_r
+        bins_v = np.linspace(0, cutoff, 4)
+        velocity_correlation_vel = self.calculate_velocity_correlation_vs_distance_velocity(bins_r, bins_v)   
 
+        return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel
+    
+    
     def velocity_autocorrelation(self):
-        self.autocorrelation = np.zeros((self.N_part, self.timesteps))
         
-        for k in range(self.N_part):
-            for tau in range(self.timesteps):
-                products = [self.Velocity_array[k, t, :, 0] * self.Velocity_array[k, t+tau, :, 0] 
-                            for t in range(self.timesteps-tau)]
-                self.autocorrelation[k, tau] = np.nanmean(np.array(products))
+        autocorrelation = np.zeros(self.timesteps)
+        autocorrelation_error = np.zeros(self.timesteps)
         
-        mean_statistic = np.nanmean(self.autocorrelation, axis=0)
-        std_statistic = np.nanstd(self.autocorrelation, axis=0)
-        sem_statistic = std_statistic / np.sqrt(self.autocorrelation.shape[0])
-        normalized_statistic = mean_statistic / mean_statistic[0]
-        normalized_sem = sem_statistic / mean_statistic[0]
+        for tau in range(self.timesteps):
+            products = []
+            for k in range(self.N_part):
+                products += list(np.array([self.Velocity_array[k, t, :, 0] * self.Velocity_array[k, t+tau, :, 0] for t in range(self.timesteps-tau)]).flatten())
+                
+            if self.bootstrapp:
+                mean, std = self.bootstrap_mean_list(products, self.N_boot)
+                autocorrelation[tau] = mean
+                autocorrelation_error[tau] = std
+            else:
+                autocorrelation[tau] = np.nanmean(np.array(products))
+                autocorrelation_error[tau] = np.nanstd(np.array(products))/np.sqrt(len(products))
+                
+        normalized_autocorrelation = autocorrelation / autocorrelation[0]
+        normalized_error = autocorrelation_error / autocorrelation[0]
         
         self.autocorrelation_results = [np.arange(self.timesteps)*self.deltat, 
-                                        normalized_statistic, 
-                                        normalized_sem]
+                                        normalized_autocorrelation, 
+                                        normalized_error]
         
         return self.autocorrelation_results
-
+    
     
     def calculate_velocity_correlation_vs_distance(self, bins, cutoff):
         distances = []
@@ -70,8 +120,12 @@ class StatisticCalculator():
         for k in range(len(bins) - 1):
             mask = (distances >= bins[k]) & (distances < bins[k + 1])
             if len(mask)>0:
-                bin_means[k] = np.nanmean(correlations[mask])
-                bin_sems[k] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
+                if self.bootstrapp:
+                    bin_means[k], bin_sems[k] = self.bootstrap_mean_list(correlations[mask], self.N_boot)
+                else:
+                    bin_means[k] = np.nanmean(correlations[mask])
+                    bin_sems[k] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
+
             else:
                 bin_means[k] = np.nan
                 bin_sems[k] = np.nan
@@ -97,45 +151,84 @@ class StatisticCalculator():
                         distances.extend(dist[~np.isnan(dist)])
 
         distances = np.array(distances)
-
-        hist, bin_edges = np.histogram(distances, bins=bins, density=True)
-        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
-        hist_sems = np.sqrt(hist) / np.sqrt(len(distances))
+        
+        if self.bootstrapp:
+            hist, hist_sems, bin_edges = self.bootstrap_distribution(distances, self.N_boot, bins)
+            bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+        else:
+            hist, bin_edges = np.histogram(distances, bins=bins, density=True)
+            bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+            hist_sems = np.sqrt(hist) / np.sqrt(len(distances))
 
         self.distance_distribution = [bin_centers, hist / P0(bin_centers, self.Data_array), hist_sems / P0(bin_centers, self.Data_array)]
         return self.distance_distribution
     
+    
     def calculate_velocity_pdf(self, bins):
         vel_data = np.abs(self.Velocity_array.flatten())
         vel_data = vel_data[~np.isnan(vel_data)]
-
-        hist, bin_edges = np.histogram(vel_data, bins=bins, density=True)
-        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
-        hist_sems = np.sqrt(hist) / np.sqrt(len(vel_data))
+        
+        if self.bootstrapp:
+            hist, hist_sems, bin_edges = self.bootstrap_distribution(vel_data, self.N_boot, bins)
+            bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+        else:
+            hist, bin_edges = np.histogram(vel_data, bins=bins, density=True)
+            bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+            hist_sems = np.sqrt(hist) / np.sqrt(len(vel_data))
 
         self.velocity_pdf = [bin_centers, hist, hist_sems]
         return self.velocity_pdf
     
     def calculate_sliding_statistics(self, distance_threshold=30):
+        
+        if self.bootstrapp:
+            all_sliding_frequencies = []
+            all_total_sliding_events = []
+            all_total_proximity_times = []
+            
+            for n in range(self.N_boot):
+                sliding_events_sum, total_proximity_time, sliding_events, proximity_times = self.calculate_sliding_and_proximity(distance_threshold)
+                sliding_frequency = np.sum(sliding_events_sum) / np.sum(total_proximity_time)
+                total_sliding_events = np.sum(sliding_events_sum)
+                total_proximity_times = np.sum(total_proximity_time)
+                dots = np.sum(sliding_events, axis=-1) / np.sum(proximity_times, axis=(-1, -2))
+                
+                all_sliding_frequencies.append(sliding_frequency)
+                all_total_sliding_events.append(total_sliding_events)
+                all_total_proximity_times.append(total_proximity_times)
+                
+            sliding_frequency = np.nanmean(np.array(all_sliding_frequencies))
+            sliding_frequency_error = np.nanstd(np.array(all_sliding_frequencies))
+            total_sliding_events = np.nanmean(np.array(all_total_sliding_events))
+            total_proximity_times = np.nanmean(np.array(all_total_proximity_times))
+                
+        else:
+            sliding_events_sum, total_proximity_time, sliding_events, proximity_times = self.calculate_sliding_and_proximity(distance_threshold)
+            sliding_frequency = np.sum(sliding_events_sum) / np.sum(total_proximity_time)
+            total_sliding_events = np.sum(sliding_events_sum)
+            total_proximity_times = np.sum(total_proximity_time)
+            dots = np.sum(sliding_events, axis=-1) / np.sum(proximity_times, axis=(-1, -2))
+            sliding_frequency_error = 1
 
-        sliding_events_sum, total_proximity_time, sliding_events, proximity_times = self.calculate_sliding_and_proximity(distance_threshold)
-        sliding_frequency = np.sum(sliding_events_sum) / np.sum(total_proximity_time)
-        total_sliding_events = np.sum(sliding_events_sum)
-        total_proximity_times = np.sum(total_proximity_time)
-        dots = np.sum(sliding_events, axis=-1) / np.sum(proximity_times, axis=(-1, -2))
-
-        self.sliding_statistics = [sliding_frequency, total_sliding_events, total_proximity_times, dots]
+        self.sliding_statistics = [sliding_frequency, total_sliding_events, total_proximity_times, dots, sliding_frequency_error]
         return self.sliding_statistics
+            
     
     def calculate_sliding_and_proximity(self, distance_threshold=30):
         sliding_events = np.zeros((self.N_part, self.timesteps-1), dtype=int)
         proximity_times = np.zeros((self.N_part, self.max_number_of_cells, self.max_number_of_cells))
 
+        if self.bootstrapp:
+            Data_array = self.bootsrap_array()
+        else:
+            Data_array = self.Data_array
+            
+            
         for exp in range(self.N_part):
             for t in range(1, self.timesteps):
                 
-                positions_prev = self.Data_array[exp, t-1, :, 0]
-                positions_curr = self.Data_array[exp, t, :, 0]
+                positions_prev = Data_array[exp, t-1, :, 0]
+                positions_curr = Data_array[exp, t, :, 0]
 
                 for i in range(self.max_number_of_cells):
                     for j in range(i+1, self.max_number_of_cells):
@@ -187,8 +280,11 @@ class StatisticCalculator():
                 mask = np.logical_and(mask_r, mask_v)
                                
                 if len(mask)>0:
-                    bin_means[k,l] = np.nanmean(correlations[mask])
-                    bin_sems[k,l] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
+                    if self.bootstrapp:
+                        bin_means[k,l], bin_sems[k,l] = self.bootstrap_mean_list(correlations[mask], self.N_boot)
+                    else:
+                        bin_means[k,l] = np.nanmean(correlations[mask])
+                        bin_sems[k,l] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
                 else:
                     bin_means[k,l] = np.nan
                     bin_sems[k,l] = np.nan

@@ -5,7 +5,7 @@ import seaborn as sns
 import sklearn.metrics 
 
 class Evaluate:
-    def __init__(self, exp_statistics, sim_statistics_1, sim_statistics_2, save_path, N, bootstrapping):
+    def __init__(self, exp_statistics, sim_statistics_1, sim_statistics_2, save_path, N):
         """
         Initialize the Evaluate class.
 
@@ -19,7 +19,6 @@ class Evaluate:
         self.sim_statistics_2 = sim_statistics_2
         self.save_path = save_path
         self.N = N
-        self.bootstrapping = bootstrapping
         self.r2_results = {}
         self.final_scores = {}   
     
@@ -91,8 +90,7 @@ class Evaluate:
         error_true = stat1.autocorrelation_results[2][:t_max][mask2]
         error_pred = stat2.autocorrelation_results[2][:t_max][mask2]
         total_error = np.sqrt((error_true/y_true_log)**2 + (error_pred/y_pred_log)**2)
-        mask = ~np.isnan(y_true_log) & ~np.isnan(y_pred_log) & ~np.isnan(total_error)
-                
+        mask = ~np.isnan(y_true_log) & ~np.isnan(y_pred_log) & ~np.isnan(total_error) & ~np.isinf(y_true_log) & ~np.isinf(y_pred_log) & ~np.isinf(total_error)
         r2_dic['Autocorrelation'] = sklearn.metrics.r2_score(y_true_log[mask], y_pred_log[mask], sample_weight = total_error[mask])
 
         
@@ -134,17 +132,13 @@ class Evaluate:
         r2_dic['Velocity Distribution'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask], sample_weight = total_error[mask])
         
         # Sliding Stats
-        if self.bootstrapping:
-            y_true = stat1.sliding_statistics[0]
-            y_pred = stat2.sliding_statistics[0]
-            error_true = stat1.sliding_statistics[4]
-            error_pred = stat2.sliding_statistics[4]
-            total_error = np.sqrt(error_true**2 + error_pred**2)
-            r2_dic['Sliding Frequency'] = 1-((y_true-y_pred)**2)/total_error
-        else:
-            y_true = stat1.sliding_statistics[0]
-            y_pred = stat2.sliding_statistics[0]
-            r2_dic['Sliding Frequency'] = 1-(np.abs(y_true-y_pred))/y_true
+        y_true = stat1.sliding_statistics[0]
+        y_pred = stat2.sliding_statistics[0]
+        error_true = stat1.sliding_statistics[4]
+        error_pred = stat2.sliding_statistics[4]
+        total_error = np.sqrt(error_true**2 + error_pred**2)
+        r2_dic['Sliding Frequency'] = 1-((y_true-y_pred)**2)/total_error
+
 
         return r2_dic
     

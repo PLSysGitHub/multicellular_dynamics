@@ -5,7 +5,7 @@ from helper_functions import get_cell_type_index
 from analysis import compute_phase_space_coverage_2D, compute_phase_space_coverage_2D_vi, compute_phase_space_coverage_2D_vj, compute_phase_space_coverage_vij, compute_phase_space_coverage_vivj, compute_phase_space_coverage_vij_vj
 
 class Plotter:
-    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, bootstrapp = False):
+    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide):
                 
         color_list = plt.get_cmap('Accent').colors
         self.cell_color = color_list[get_cell_type_index(cell_type)]
@@ -51,7 +51,6 @@ class Plotter:
         self.tau = StatisticCalculator.tau_inf
         self.factor = StatisticCalculator.factor
         
-        self.bootstrapp = bootstrapp
         
     def plot_summary_fig(self, force_type, save_path, show = False):
         # Create grid for subplots
@@ -407,36 +406,20 @@ class Plotter:
 
     def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x):
         
-        if self.bootstrapp:
-                        
-            sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
-            bar = ax.bar(x, sliding_frequency, color=color)
-            #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
-            ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
-            
-            ax.spines['top'].set_linewidth(1.5)
-            ax.spines['bottom'].set_linewidth(1.5)
-            ax.spines['left'].set_linewidth(1.5)
-            ax.spines['right'].set_linewidth(1.5)
-            ax.tick_params(labelsize=14, length=6, width=1.5, bottom = False, labelbottom = False)
-            ax.set_ylabel('Sliding Frequency', fontsize=16)
-            ax.set_ylim(0, 1.1)
-            ax.set(xticklabels=[])
-            
-        else:
-            
-            sliding_frequency, total_sliding_events, total_proximity_times, dots = sliding_statistics
-            bar = ax.bar(x, sliding_frequency, color=color)
-            ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
+        sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
+        bar = ax.bar(x, sliding_frequency, color=color)
+        #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
+        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
         
-            ax.spines['top'].set_linewidth(1.5)
-            ax.spines['bottom'].set_linewidth(1.5)
-            ax.spines['left'].set_linewidth(1.5)
-            ax.spines['right'].set_linewidth(1.5)
-            ax.tick_params(labelsize=14, length=6, width=1.5, bottom = False, labelbottom = False)
-            ax.set_ylabel('Sliding Frequency', fontsize=16)
-            ax.set_ylim(0, 1.1)
-            ax.set(xticklabels=[])
+        ax.spines['top'].set_linewidth(1.5)
+        ax.spines['bottom'].set_linewidth(1.5)
+        ax.spines['left'].set_linewidth(1.5)
+        ax.spines['right'].set_linewidth(1.5)
+        ax.tick_params(labelsize=14, length=6, width=1.5, bottom = False, labelbottom = False)
+        ax.set_ylabel('Sliding Frequency', fontsize=16)
+        ax.set_ylim(0, 1.1)
+        ax.set(xticklabels=[])
+            
 
     def plot_data_trajectories(self, ax_list, time, Data_full, cell_type, color):
         

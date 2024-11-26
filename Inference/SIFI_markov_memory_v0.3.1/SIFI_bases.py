@@ -47,22 +47,22 @@ def basis_selector(basis,data):
             funcs = twocell_cohesion_allignment_boundary_basis_cubic_root(basis['functions_single'], basis['boundary'], basis['kernels_cohesion'], basis['kernels_alignment'], data.d)
             
         elif basis['type'] == "twocell_general_basis_dx_dv_vj":
-            funcs = twocell_general_basis_dx_dv_vj(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
+            funcs = twocell_general_basis_dx_dv_vj(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
 
         elif basis['type'] == "twocell_general_basis_dx_dv_vi":
-            funcs = twocell_general_basis_dx_dv_vi(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
+            funcs = twocell_general_basis_dx_dv_vi(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
 
         elif basis['type'] == "twocell_general_basis_dx_vj":
-            funcs = twocell_general_basis_dx_vj(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
+            funcs = twocell_general_basis_dx_vj(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
         
         elif basis['type'] == "twocell_general_basis_dx_vi":
-            funcs = twocell_general_basis_dx_vi(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
+            funcs = twocell_general_basis_dx_vi(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
         
         elif basis['type'] == "twocell_general_basis_dx_dv":
-            funcs = twocell_general_basis_dx_dv(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
+            funcs = twocell_general_basis_dx_dv(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
             
         elif basis['type'] == "twocell_general_basis_dx":
-            funcs = twocell_general_basis_dx(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
+            funcs = twocell_general_basis_dx(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
             
 
             
@@ -615,18 +615,22 @@ def twocell_general_basis_dx(functions_single,boundary,kernels,dim):
 
     return funcs
 
-def twocell_general_basis_dx_dv(functions_single,boundary,kernels,dim):
+def twocell_general_basis_dx_dv(functions_single,boundary,kernels,dim,v0,decay):
     # A basis adapted to 2D self-propelled particles without alignment
 
     def interaction(X,V):
         # X is a Nparticles x dim - shaped array.
         Nparticles = X.shape[0]
         Xij = -X + X[:,None]
+        Vi = V[:, None]
+        Vj = np.swapaxes(V[:, None],0,1)
         Vij = -V + V[:,None]
         np.einsum('iij->ij',Xij)[...] = 10000
         np.einsum('iij->ij',Vij)[...] = 10000
+        dome = ((-1/(1+np.exp(-(np.abs(Vi)-v0)/decay)))+1)*((-1/(1+np.exp(-(np.abs(Vj)-v0)/decay)))+1)
+        #dome = 1
         
-        g_Rij_Vij = np.array([ f(Xij, Vij) for f in kernels ])
+        g_Rij_Vij = np.array([ dome*f(Xij, Vij) for f in kernels ])
         # Combine the kernel index f and the spatial index m into a
         # single function index a:
         f = np.einsum('fijm->fim',g_Rij_Vij)
@@ -636,7 +640,7 @@ def twocell_general_basis_dx_dv(functions_single,boundary,kernels,dim):
 
     return funcs
 
-def twocell_general_basis_dx_vi(functions_single,boundary,kernels,dim):
+def twocell_general_basis_dx_vi(functions_single,boundary,kernels,dim,v0,decay):
     # A basis adapted to 2D self-propelled particles without alignment
 
     def interaction(X,V):
@@ -644,9 +648,12 @@ def twocell_general_basis_dx_vi(functions_single,boundary,kernels,dim):
         Nparticles = X.shape[0]
         Xij = -X + X[:,None]
         Vi = V[:, None]
+        Vj = np.swapaxes(V[:, None],0,1)
         np.einsum('iij->ij',Xij)[...] = 10000
-         
-        g_Rij_Vi = np.array([ f(Xij, Vi) for f in kernels ])
+
+        dome = ((-1/(1+np.exp(-(np.abs(Vi)-v0)/decay)))+1)*((-1/(1+np.exp(-(np.abs(Vj)-v0)/decay)))+1)
+        
+        g_Rij_Vi = np.array([ dome*f(Xij, Vi) for f in kernels ])
         # Combine the kernel index f and the spatial index m into a
         # single function index a:
         f = np.einsum('fijm->fim',g_Rij_Vi)
@@ -656,17 +663,20 @@ def twocell_general_basis_dx_vi(functions_single,boundary,kernels,dim):
 
     return funcs
 
-def twocell_general_basis_dx_vj(functions_single,boundary,kernels,dim):
+def twocell_general_basis_dx_vj(functions_single,boundary,kernels,dim,v0,decay):
     # A basis adapted to 2D self-propelled particles without alignment
 
     def interaction(X,V):
         # X is a Nparticles x dim - shaped array.
         Nparticles = X.shape[0]
         Xij = -X + X[:,None]
+        Vi = V[:, None]
         Vj = np.swapaxes(V[:, None],0,1)
         np.einsum('iij->ij',Xij)[...] = 10000
 
-        g_Rij_Vj = np.array([ f(Xij, Vj) for f in kernels ])
+        dome = ((-1/(1+np.exp(-(np.abs(Vi)-v0)/decay)))+1)*((-1/(1+np.exp(-(np.abs(Vj)-v0)/decay)))+1)
+        
+        g_Rij_Vj = np.array([ dome*f(Xij, Vj) for f in kernels ])
         # Combine the kernel index f and the spatial index m into a
         # single function index a:
         f = np.einsum('fijm->fim',g_Rij_Vj)
@@ -676,41 +686,8 @@ def twocell_general_basis_dx_vj(functions_single,boundary,kernels,dim):
 
     return funcs
 
-def twocell_general_basis_dx_dv_dx_vi(functions_single, boundary, kernels_vij, kernels_plus, dim):
-    # A basis adapted to 2D self-propelled particles without alignment
 
-    def interaction(X, V):
-        # X is a Nparticles x dim - shaped array.
-        Nparticles = X.shape[0]
-        Xij = -X + X[:, None]
-        Vij = -V + V[:,None]
-        Vi = V[:, None]  # Expand V to Nparticles x 1 x dim
-
-        np.einsum('iij->ij', Xij)[...] = np.inf
-        np.einsum('iij->ij', Vij)[...] = np.inf
-
-        # Apply each kernel function to Xij, Vi, and Vj
-        g_Rij_Vij = np.array([f(Xij, Vij) for f in kernels_vij])
-        g_Rij_V_plus = np.array([f(Xij, Vi) for f in kernels_plus])
-
-        
-        # Combine the kernel index f and the spatial index m into a single function index a:
-        f = np.einsum('fijm->fim', g_Rij_Vij)
-        g = np.einsum('fijm->fim', g_Rij_V_plus)
-
-        
-
-        return np.einsum('fim->ifm', np.array([ x for x in f]+[ v for v in g])).reshape((Nparticles, dim * (len(kernels_vij) + len(kernels_plus))))
-
-    funcs = lambda X, V: np.array(
-        [v for v in functions_single(X, V).T] +
-        [v for v in boundary(X, V).T] +
-        [v for v in interaction(X, V).T]
-    ).T
-
-    return funcs
-
-def twocell_general_basis_dx_dv_vi(functions_single, boundary, kernels, dim):
+def twocell_general_basis_dx_dv_vi(functions_single, boundary, kernels, dim,v0,decay):
     # A basis adapted to 2D self-propelled particles without alignment
 
     def interaction(X, V):
@@ -718,12 +695,14 @@ def twocell_general_basis_dx_dv_vi(functions_single, boundary, kernels, dim):
         Nparticles = X.shape[0]
         Xij = -X + X[:, None]
         Vi = V[:, None]  # Expand V to Nparticles x 1 x dim
+        Vj = np.swapaxes(V[:, None],0,1)
         Vij = -V + V[:,None]
         np.einsum('iij->ij', Xij)[...] = 10000
         np.einsum('iij->ij',Vij)[...] = 10000
+        dome = ((-1/(1+np.exp(-(np.abs(Vi)-v0)/decay)))+1)*((-1/(1+np.exp(-(np.abs(Vj)-v0)/decay)))+1)
         
         # Apply each kernel function to Xij, Vi, and Vj
-        g_Rij_Vi_Vj = np.array([f(Xij, Vij, Vi) for f in kernels])
+        g_Rij_Vi_Vj = np.array([dome*f(Xij, Vij, Vi) for f in kernels])
 
         # Combine the kernel index f and the spatial index m into a single function index a:
         f = np.einsum('fijm->fim', g_Rij_Vi_Vj)
@@ -737,20 +716,23 @@ def twocell_general_basis_dx_dv_vi(functions_single, boundary, kernels, dim):
 
     return funcs
 
-def twocell_general_basis_dx_dv_vj(functions_single, boundary, kernels, dim):
+
+def twocell_general_basis_dx_dv_vj(functions_single, boundary, kernels, dim,v0,decay):
     # A basis adapted to 2D self-propelled particles without alignment
 
     def interaction(X, V):
         # X is a Nparticles x dim - shaped array.
         Nparticles = X.shape[0]
         Xij = -X + X[:, None]
+        Vi = V[:, None]
         Vj = np.swapaxes(V[:, None],0,1)
         Vij = -V + V[:,None]
         np.einsum('iij->ij', Xij)[...] = 10000
         np.einsum('iij->ij',Vij)[...] = 10000
+        dome = ((-1/(1+np.exp(-(np.abs(Vi)-v0)/decay)))+1)*((-1/(1+np.exp(-(np.abs(Vj)-v0)/decay)))+1)
         
         # Apply each kernel function to Xij, Vi, and Vj
-        g_Rij_Vi_Vj = np.array([f(Xij, Vij, Vj) for f in kernels])
+        g_Rij_Vi_Vj = np.array([dome*f(Xij, Vij, Vj) for f in kernels])
 
         # Combine the kernel index f and the spatial index m into a single function index a:
         f = np.einsum('fijm->fim', g_Rij_Vi_Vj)
