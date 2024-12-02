@@ -62,7 +62,7 @@ def basis_selector(basis,data):
             funcs = twocell_general_basis_dx_dv(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
             
         elif basis['type'] == "twocell_general_basis_dx":
-            funcs = twocell_general_basis_dx(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
+            funcs = twocell_general_basis_dx(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
             
 
             

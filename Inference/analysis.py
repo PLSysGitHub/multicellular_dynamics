@@ -26,7 +26,7 @@ class StatisticCalculator():
         for n in range(N_boot):
             bootstrapped_list = self.rng.choice(list_for_bootstrapping, len(list_for_bootstrapping), replace = True)
             all_means.append(np.nanmean(bootstrapped_list))
-            
+        
         return np.nanmean(np.array(all_means)), np.nanstd(np.array(all_means))
     
     def bootstrap_distribution(self,list_for_bootstrapping, N_boot, bins):
@@ -52,7 +52,7 @@ class StatisticCalculator():
     def run_statistic_calculation(self, bins_r, bins_v, bins_v2, cutoff):
         
         autocorrelation_results = self.velocity_autocorrelation()
-        bins_vel_corr = bins_v
+        bins_vel_corr = bins_r
         velocity_correlation = self.calculate_velocity_correlation_vs_distance(bins_vel_corr, cutoff)
         bins_dis = bins_r
         distance_distribution = self.calculate_distance_distribution(bins_dis)
@@ -61,8 +61,8 @@ class StatisticCalculator():
         sliding_statistics = self.calculate_sliding_statistics(distance_threshold=30)
         bins_r = bins_r
         bins_v = np.linspace(0, cutoff, 4)
-        velocity_correlation_vel = self.calculate_velocity_correlation_vs_distance_velocity(bins_r, bins_v)   
-
+        velocity_correlation_vel = self.calculate_velocity_correlation_vs_distance_velocity(bins_r, bins_v, cutoff)   
+        
         return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel
     
     
@@ -105,7 +105,7 @@ class StatisticCalculator():
                         dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
                         
                         if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
-                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff:
+                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff and np.abs(self.Velocity_array[exp, t, j, 0]) < cutoff:
                         
                                 distances.append(dist)
                                 correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
@@ -116,12 +116,17 @@ class StatisticCalculator():
         dbin = np.diff(bins)[0]
         bin_means = np.zeros(len(bins[:-1]))*np.nan
         bin_sems = np.zeros(len(bins[:-1]))*np.nan
-
+        
+        all_data_points = []
+        all_means_array = []
+        
         for k in range(len(bins) - 1):
             mask = (distances >= bins[k]) & (distances < bins[k + 1])
             if len(mask)>0:
+                all_data_points.append(correlations[mask])
                 if self.bootstrapp:
-                    bin_means[k], bin_sems[k] = self.bootstrap_mean_list(correlations[mask], self.N_boot)
+                    bin_means[k], bin_sems[k], all_means = self.bootstrap_mean_list(correlations[mask], self.N_boot)
+                    all_means_array.append(all_means)
                 else:
                     bin_means[k] = np.nanmean(correlations[mask])
                     bin_sems[k] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
@@ -132,6 +137,98 @@ class StatisticCalculator():
         
         self.velocity_correlation = [bins[:-1]+dbin/2, bin_means, bin_sems]
         return self.velocity_correlation
+    
+    
+    def calculate_velocity_correlation_vs_distance_old(self, bins, cutoff):
+        distances = []
+        correlations = []
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
+                for i in range(self.max_number_of_cells):
+                    for j in range(i+1, self.max_number_of_cells):
+
+                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                        
+                        if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
+                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff and np.abs(self.Velocity_array[exp, t, j, 0]) < cutoff:
+                        
+                                distances.append(dist)
+                                correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
+
+        distances = np.array(distances)
+        correlations = np.array(correlations)
+        
+        all_means = []
+                
+        for n in range(self.N_boot):
+            
+            random_index = self.rng.choice(np.arange(len(distances)), len(distances), replace = True)
+            distances_boot = distances[random_index]
+            correlations_boot = correlations[random_index]
+            
+            dbin = np.diff(bins)[0]
+            bin_means = np.zeros(len(bins[:-1]))*np.nan
+                        
+            for k in range(len(bins) - 1):
+                mask = (distances_boot >= bins[k]) & (distances_boot < bins[k + 1])
+                if len(mask)>0:
+                    bin_means[k] = np.nanmean(correlations_boot[mask])
+                else:
+                    bin_means[k] = np.nan
+                    
+                all_means.append(bin_means)
+        
+        all_means = np.array(all_means)
+        
+        self.velocity_correlation = [bins[:-1]+dbin/2, np.nanmean(all_means, axis = 0), np.nanstd(all_means, axis = 0), []]
+        return self.velocity_correlation
+    
+    
+    def calculate_velocity_correlation_vs_distance_old_old(self, bins, cutoff):
+        distances = []
+        correlations = []
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
+                for i in range(self.max_number_of_cells):
+                    for j in range(i+1, self.max_number_of_cells):
+
+                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                        
+                        if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
+                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff and np.abs(self.Velocity_array[exp, t, j, 0]) < cutoff:
+                        
+                                distances.append(dist)
+                                correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
+
+        distances = np.array(distances)
+        correlations = np.array(correlations)
+        
+        all_means = []
+        for k in range(len(bins) - 1):
+            all_means.append([])
+            
+        for n in range(self.N_boot):
+            
+            random_index = self.rng.choice(np.arange(len(distances)), len(distances), replace = True)
+            distances_boot = distances[random_index]
+            correlations_boot = correlations[random_index]
+            
+            dbin = np.diff(bins)[0]
+            
+            for k in range(len(bins) - 1):
+                mask = (distances_boot >= bins[k]) & (distances_boot < bins[k + 1])
+                if len(mask)>0:
+                    all_means[k] += list(correlations_boot[mask])
+                    
+        bin_means = np.zeros(len(bins[:-1]))*np.nan
+        bin_sems = np.zeros(len(bins[:-1]))*np.nan
+        for k in range(len(bins) - 1):
+            bin_means[k] = np.nanmean(np.array(all_means[k]))
+            bin_sems[k] = np.nanstd(np.array(all_means[k]))/np.sqrt(len(all_means[k]))
+            
+        self.velocity_correlation = [bins[:-1]+dbin/2, bin_means, bin_sems, []]
+        return self.velocity_correlation
+    
     
     def calculate_distance_distribution(self, bins):
  
@@ -247,21 +344,24 @@ class StatisticCalculator():
 
         return sliding_events_sum, total_proximity_time, sliding_events, proximity_times / 2
     
-    def calculate_velocity_correlation_vs_distance_velocity(self, bins_r, bins_v):
+    def calculate_velocity_correlation_vs_distance_velocity(self, bins_r, bins_v, cutoff):
         distances = []
         correlations = []
         speeds = []
-        for t in range(self.timesteps):
-            for exp in range(self.N_part):
+
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
                 for i in range(self.max_number_of_cells):
-                    for j in range(i + 1, self.max_number_of_cells):
+                    for j in range(i+1, self.max_number_of_cells):
+
                         dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
-                        valid_mask = ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0])
-                        distances.extend(dist[valid_mask])
-                        #correlations.extend((np.sign(self.Velocity_array[exp, t, i, 0]) * np.sign(self.Velocity_array[exp, t, j, 0]))[valid_mask])
-                        correlations.extend((self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])[valid_mask])
-                        #correlations.extend((self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0] / np.abs(self.Velocity_array[exp, t, i, 0]))[valid_mask])
-                        speeds.extend(np.abs(self.Velocity_array[exp, t, j, 0][valid_mask]))
+                        
+                        if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
+                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff and np.abs(self.Velocity_array[exp, t, j, 0]) < cutoff:
+                        
+                                distances.append(dist)
+                                correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
+                                speeds.append(np.abs(self.Velocity_array[exp, t, i, 0]))
 
         distances = np.array(distances)
         correlations = np.array(correlations)

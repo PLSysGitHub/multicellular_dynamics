@@ -39,17 +39,18 @@ class Plotter:
         self.distance_distribution_sim_mem = Simulation_statistics_mem.distance_distribution
         self.sliding_statistics_sim_mem = Simulation_statistics_mem.sliding_statistics
         
-        self.dim = inference_results[0]
-        self.order = inference_results[1]
-        self.coef_kernel2_mem = inference_results[2]
-        self.coef_kernel1_mem = inference_results[3]
-        self.single_cell_coef_mem = inference_results[5]
-        self.coef_kernel2 = inference_results[6]
-        self.coef_kernel1 = inference_results[7]
-        self.single_cell_coef = inference_results[9]
-        self.basis = basis
-        self.tau = StatisticCalculator.tau_inf
-        self.factor = StatisticCalculator.factor
+        if inference_results:
+            self.dim = inference_results[0]
+            self.order = inference_results[1]
+            self.coef_kernel2_mem = inference_results[2]
+            self.coef_kernel1_mem = inference_results[3]
+            self.single_cell_coef_mem = inference_results[5]
+            self.coef_kernel2 = inference_results[6]
+            self.coef_kernel1 = inference_results[7]
+            self.single_cell_coef = inference_results[9]
+            self.basis = basis
+            self.tau = StatisticCalculator.tau_inf
+            self.factor = StatisticCalculator.factor
         
         
     def plot_summary_fig(self, force_type, save_path, show = False):
