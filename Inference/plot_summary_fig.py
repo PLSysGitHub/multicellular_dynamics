@@ -5,13 +5,14 @@ from helper_functions import get_cell_type_index
 from analysis import compute_phase_space_coverage_2D, compute_phase_space_coverage_2D_vi, compute_phase_space_coverage_2D_vj, compute_phase_space_coverage_vij, compute_phase_space_coverage_vivj, compute_phase_space_coverage_vij_vj
 
 class Plotter:
-    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide):
+    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0):
                 
         color_list = plt.get_cmap('Accent').colors
         self.cell_color = color_list[get_cell_type_index(cell_type)]
         self.model_colors = sns.color_palette("Spectral", 100)
         self.cell_type = cell_type
         self.factor_divide = factor_divide
+        self.v0 = v0
         
         self.Data_array = StatisticCalculator.Data_array
         self.Velocity_array = StatisticCalculator.Velocity_array
@@ -453,7 +454,11 @@ class Plotter:
         
         X, Y = np.meshgrid(x, y)
         
-        Z = sum(c * f(X, Y) for f, c in zip(functions, coefficients))*self.factor_divide
+        decay = 5/self.factor_divide
+        v0 = self.v0/self.factor_divide
+        dome = ((-1/(1+np.exp(-(np.abs(Y)-v0)/decay)))+1)
+        
+        Z = dome*sum(c * f(X, Y) for f, c in zip(functions, coefficients))*self.factor_divide
 
         z_min = np.min(Z)
         z_max = np.max(Z)
@@ -478,7 +483,11 @@ class Plotter:
         
         X, Y, Z = np.meshgrid(x, y, z, indexing='ij')
         
-        F = sum(c * f(X, Y, Z) for f, c in zip(functions, coefficients))*self.factor_divide
+        decay = 5/self.factor_divide
+        v0 = self.v0/self.factor_divide
+        dome = ((-1/(1+np.exp(-(np.abs(Y-Z)-v0)/decay)))+1)*((-1/(1+np.exp(-(np.abs(Z)-v0)/decay)))+1)
+        
+        F = dome*sum(c * f(X, Y, Z) for f, c in zip(functions, coefficients))*self.factor_divide
         #F[hist < thresh] = np.nan
         
         # Find the index closest to z_val

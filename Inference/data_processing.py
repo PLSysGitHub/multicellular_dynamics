@@ -135,7 +135,7 @@ class Multicellular_data:
             i += 1
     
     
-    def convert_data_to_ULI(self):
+    def convert_data_to_ULI(self, percentile):
         self.calculate_memory_effect()
         self.process_data_windows()
         self.process_data_windows_memory()
@@ -147,8 +147,9 @@ class Multicellular_data:
         for mem in self.processed_data_mem:
             self.processed_data_mem_zero.append(np.zeros_like(mem))
             
-            
-        random_index = np.random.choice(np.arange(0,len(self.processed_data)), len(self.processed_data), replace = True)
+        v0 = np.nanpercentile(np.abs(self.Velocity_array.flatten()), percentile)
+        
+        random_index = self.rng.choice(np.arange(0,len(self.processed_data)), len(self.processed_data), replace = True)
         
         self.processed_data_bootstrapped = []
         self.processed_data_mem_bootstrapped = []
@@ -160,4 +161,4 @@ class Multicellular_data:
             self.processed_data_mem_bootstrapped.append(self.processed_data_mem[i])
             self.processed_data_mem_zero_bootstrapped.append(self.processed_data_mem_zero[i])
                     
-        return self.processed_data, self.processed_data_mem, self.T_data, self.boundary_centre, self.processed_data_mem_zero
+        return self.processed_data, self.processed_data_mem, self.T_data, self.boundary_centre, self.processed_data_mem_zero, v0

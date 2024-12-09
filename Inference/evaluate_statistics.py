@@ -5,7 +5,7 @@ import seaborn as sns
 import sklearn.metrics 
 
 class Evaluate:
-    def __init__(self, exp_statistics, sim_statistics_1, sim_statistics_2, save_path, N):
+    def __init__(self, exp_statistics, sim_statistics_1, sim_statistics_2, save_path):
         """
         Initialize the Evaluate class.
 
@@ -18,7 +18,6 @@ class Evaluate:
         self.sim_statistics_1 = sim_statistics_1
         self.sim_statistics_2 = sim_statistics_2
         self.save_path = save_path
-        self.N = N
         self.r2_results = {}
         self.final_scores = {}   
     

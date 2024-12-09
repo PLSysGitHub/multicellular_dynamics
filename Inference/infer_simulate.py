@@ -32,8 +32,8 @@ class InferencePerformer:
     def perform_inference(self):
         # Perform the inference for memory and without memory effects
         
-        self.F_ansatz_mem, self.F_coefficients_mem, self.D_coefficients_mem, self.partial_information = self.ULI_memory(self.processed_data, self.T_data, self.processed_data_mem)
-        self.F_ansatz_no, self.F_coefficients_no, self.D_coefficients_no, self.partial_information = self.ULI_no_memory(self.processed_data, self.T_data, self.processed_data_mem_zero)
+        self.F_ansatz_mem, self.F_coefficients_mem, self.D_coefficients_mem, self.partial_information_mem = self.ULI_memory(self.processed_data, self.T_data, self.processed_data_mem)
+        self.F_ansatz_no, self.F_coefficients_no, self.D_coefficients_no, self.partial_information_no = self.ULI_no_memory(self.processed_data, self.T_data, self.processed_data_mem_zero)
         
         self.parameters = [self.F_coefficients_no, self.F_coefficients_mem]
         self.ansatzs = [self.F_ansatz_no, self.F_ansatz_mem]

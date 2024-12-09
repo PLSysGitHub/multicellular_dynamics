@@ -54,19 +54,19 @@ mode_evaluate = True
 
 single_cell_order = 1
 cell_type = 'MCF10A'
-force_type = "g(dx,vi)_poly"
+force_type = "g(dx,dv)_poly"
 dim = 1
 factor_divide = 500
 
 N_particles = 7
 oversample = 30
-repeats = 30
+repeats = 3
 
-bootstrapp = True
+bootstrapp = False
 N_boot = 2
 
-v0 = 100/factor_divide
-decay = 5/factor_divide
+percentile = 99
+decay = 5
 order = 1
 N_exp = 1
 
@@ -94,7 +94,7 @@ tau_inf = 0.5
 factor = 1.5
 
 Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide)
-processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_data_mem_zero = Data_exp.convert_data_to_ULI()
+processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_data_mem_zero, v0 = Data_exp.convert_data_to_ULI(percentile)
 
 #############################################################################################################################
 #                                           Calculating experimental statistics
@@ -106,7 +106,7 @@ if mode_calculate_experimental_statistics:
     bins_v = np.arange(0, 110, 10)
     bins_v2 = np.arange(0, 110, 5)
     bins_r = np.arange(0, 110, 10)
-    cutoff = v0*factor_divide
+    cutoff = v0
     autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff)
     
     experimental_stats_directory = 'inference_results/experimental_statistics'
@@ -153,11 +153,11 @@ if force_type == "g(dx,vij,vj)_poly":
          'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
          'kernels_cohesion': kernels_1,
          'kernels_alignment': kernels_2,
-         'cutoff': v0,
-         'decay': decay
+         'cutoff': v0/factor_divide,
+         'decay': decay/factor_divide
     }
     
-if force_type == "g(dx,vij,vi)_poly":
+elif force_type == "g(dx,vij,vi)_poly":
     all_exponents = [(i,j,k) for i in range(order+1) for j in range(order+1) for k in range(order+1) if (i+j+k) in list(np.arange(1,order+1,2))]
     N = len(all_exponents)
     kernels_1 = []
@@ -172,8 +172,8 @@ if force_type == "g(dx,vij,vi)_poly":
          'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
          'kernels_cohesion': kernels_1,
          'kernels_alignment': kernels_2,
-         'cutoff': v0,
-         'decay': decay
+         'cutoff': v0/factor_divide,
+         'decay': decay/factor_divide
     }
 
 elif force_type == "g(dx,vj)_poly":
@@ -191,8 +191,8 @@ elif force_type == "g(dx,vj)_poly":
          'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
          'kernels_cohesion': kernels_1,
          'kernels_alignment': kernels_2,
-         'cutoff': v0,
-         'decay': decay
+         'cutoff': v0/factor_divide,
+         'decay': decay/factor_divide
         }
     
 elif force_type == "g(dx,vi)_poly":
@@ -210,8 +210,8 @@ elif force_type == "g(dx,vi)_poly":
          'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
          'kernels_cohesion': kernels_1,
          'kernels_alignment': kernels_2,
-         'cutoff': v0,
-         'decay': decay
+         'cutoff': v0/factor_divide,
+         'decay': decay/factor_divide
         }
     
 elif force_type == "g(dx,dv)_poly":
@@ -229,8 +229,8 @@ elif force_type == "g(dx,dv)_poly":
          'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
          'kernels_cohesion': kernels_1,
          'kernels_alignment': kernels_2,
-         'cutoff': v0,
-         'decay': decay
+         'cutoff': v0/factor_divide,
+         'decay': decay/factor_divide
         }
             
 elif force_type == "g(dx)_poly":
@@ -248,8 +248,8 @@ elif force_type == "g(dx)_poly":
          'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
          'kernels_cohesion': kernels_1,
          'kernels_alignment': kernels_2,
-         'cutoff': v0,
-         'decay': decay
+         'cutoff': v0/factor_divide,
+         'decay': decay/factor_divide
         }
 
 if mode_infer:
@@ -300,7 +300,7 @@ if mode_simulate:
 
 if mode_plot:
     
-    plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide)
+    plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0)
     
     save_path = plot_results_directory + f'/{cell_type}/{force_type}/order_{order}'
     mkdir(save_path)
@@ -314,7 +314,7 @@ if mode_plot:
 if mode_evaluate:
     
     # Initialize the Evaluate class
-    evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulation_statistics_mem, save_path, N)
+    evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulation_statistics_mem, save_path)
     
     # Perform the evaluation
     evaluation.evaluate(print_results = False, title = f'/evaluation_v0_{v0}_tau_{tau_inf}_beta_{factor}_N_{N_exp}.png')
