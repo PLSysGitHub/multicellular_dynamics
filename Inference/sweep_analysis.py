@@ -30,7 +30,7 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 from pathos.multiprocessing import Pool
 
-inference_ID = 'basis_reduction'
+inference_ID = 'basis_reduction_minimal_velocity_only_2'
 
 experimental_stats_directory = 'inference_results/experimental_statistics'
 mkdir(experimental_stats_directory)
@@ -274,13 +274,13 @@ n_percentiles = len(percentiles)
 decay = 5/factor_divide
 
 #all_force_types = ["g(dx)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(dx,vij,vi)_poly"]
-all_force_types = ["g(dx,dv)_poly", "g(dx,vij,vi)_poly"]
+all_force_types = ["g(dx,vij,vi)_poly"]
 n_forces = len(all_force_types)
 
 max_order = 3
 all_orders = np.arange(1,max_order+1,2)
 
-N_exp = 5
+N_exp = 1
 r0s = np.array([5,15,25,45,55])/factor_divide
 
 bins_v = np.arange(0, 110, 10)
@@ -327,26 +327,18 @@ for i,cell_type in enumerate(cell_types):
         for k,order in enumerate(all_orders):
             for j,force_type in enumerate(all_force_types):
 
-                                
-                if force_type == "g(dx,vij,vj)_poly":
-                    all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
-                elif force_type == "g(dx,vij,vi)_poly":
-                    all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
-                elif force_type == "g(dx,vj)_poly":
-                    all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) if (i+j) in list(np.arange(1,order+1,2)) and j in (0,1)]
-                elif force_type == "g(dx,vi)_poly":
-                    all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) if (i+j) in list(np.arange(1,order+1,2)) and j in (0,1)]
-                elif force_type == "g(dx,dv)_poly":
-                    all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) if (i+j) in list(np.arange(1,order+1,2)) and j in (0,1)]
-                elif force_type == "g(dx)_poly":
-                    all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2)) and i in (0,1)]
-                                    
+                                                 
                 Nb = All_Nbs[i,j,k,l]
+                #Nb = 3
                 identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_Nb_{Nb}'
                 f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'rb')
                 average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced = pickle.load(f)
                 f.close()
-         
+                
+                print(average_coefficients)
+                print(average_single_cell)
+                print(average_boundary)
+                
                 latex_labels = generate_labels(force_type,all_terms_reduced)             
                 
                 plt.style.use('dark_background')

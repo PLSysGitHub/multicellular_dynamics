@@ -60,6 +60,15 @@ def basis_selector(basis,data):
         
         elif basis['type'] == "twocell_general_basis_dx_dv":
             funcs = twocell_general_basis_dx_dv(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
+        
+        elif basis['type'] == "twocell_general_basis_dv":
+            funcs = twocell_general_basis_dx_dv(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
+                
+        elif basis['type'] == "twocell_general_basis_vi":
+            funcs = twocell_general_basis_dx_vi(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
+        
+        elif basis['type'] == "twocell_general_basis_vj":
+            funcs = twocell_general_basis_dx_vj(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d, basis['cutoff'], basis['decay'])
             
         elif basis['type'] == "twocell_general_basis_dx":
             funcs = twocell_general_basis_dx(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
@@ -161,11 +170,6 @@ def boundary_basis(dim, order_boundary, center):
 def velocity_symmetric_2D_first_order():
     # Group all coefficients together
     return lambda X,V : np.array([[v[0] , v[1]] for v in V])
-
-def velocity_symmetric_1D_gen_order(order):
-    # Group all coefficients together
-    
-    return lambda X,V : np.array([[v[0]] for v in V])
 
 
 def velocity_symmetric_1D_gen_order(order):
