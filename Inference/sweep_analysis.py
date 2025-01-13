@@ -30,7 +30,7 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 from pathos.multiprocessing import Pool
 
-inference_ID = 'basis_reduction_minimal_velocity_only_2'
+inference_ID = 'basis_reduction_complete'
 
 experimental_stats_directory = 'inference_results/experimental_statistics'
 mkdir(experimental_stats_directory)
@@ -66,6 +66,9 @@ mkdir(evaluation_directory)
 def kernel_function_poly_dx(r0,exponents):
     return lambda r: np.exp(-(np.abs(r) / r0))*np.power(r, exponents[0])
 
+def kernel_function_poly_v(r0,exponents):
+    return lambda r, v: np.exp(-(np.abs(r) / r0))*np.power(v, exponents[0])
+
 def kernel_function_poly_dx_dv(r0,exponents):
     return lambda r, vij: np.exp(-(np.abs(r) / r0))*np.power(r, exponents[1])*np.power(vij, exponents[0])
 
@@ -75,7 +78,7 @@ def kernel_function_poly_dx_vi(r0,exponents):
 def kernel_function_poly_dx_dv_vi(r0,exponents):
     return lambda r, vij, v: np.exp(-(np.abs(r) / r0))*np.power(v, exponents[0])*np.power(r, exponents[2])*np.power(vij, exponents[1])
  
-all_kernel_functions = [kernel_function_poly_dx, kernel_function_poly_dx_dv, kernel_function_poly_dx_vi, kernel_function_poly_dx_dv_vi]
+all_kernel_functions = [kernel_function_poly_dx, kernel_function_poly_v, kernel_function_poly_dx_dv, kernel_function_poly_dx_vi, kernel_function_poly_dx_dv_vi]
    
     
 def partial_inference_simulation(iteration):
@@ -100,6 +103,12 @@ def partial_inference_simulation(iteration):
         basis_type = 'twocell_general_basis_dx_vi'
     elif force_type == "g(dx,dv)_poly":
         basis_type = 'twocell_general_basis_dx_dv'
+    elif force_type == "g(vj)_poly":
+        basis_type = 'twocell_general_basis_vj'
+    elif force_type == "g(vi)_poly":
+        basis_type = 'twocell_general_basis_vi'
+    elif force_type == "g(dv)_poly":
+        basis_type = 'twocell_general_basis_dv'
     elif force_type == "g(dx)_poly":
         basis_type = 'twocell_general_basis_dx'
     
@@ -111,7 +120,7 @@ def partial_inference_simulation(iteration):
          'kernels_cohesion': kernels_1,
          'kernels_alignment': kernels_2,
          'cutoff': v0/factor_divide,
-         'decay': decay
+         'decay': decay/factor_divide
     }
    
     # Inference of dynamics
@@ -152,7 +161,7 @@ def partial_inference_simulation(iteration):
         Data_sim_mem = Multicellular_data(Data_array_sim_mem_oversampled, Inference.dt_sim*oversample, tau_inf, factor, factor_divide)
         
         # Calculation of predicted statistics
-        cutoff = v0*factor_divide
+        cutoff = v0
         
         Simulation_statistics_no = StatisticCalculator(Data_sim_no, True, False, N_boot)
         autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,velocity_correlation_vel_sim_no = Simulation_statistics_no.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff)
@@ -161,11 +170,11 @@ def partial_inference_simulation(iteration):
         autocorrelation_results_sim_mem,velocity_correlation_sim_mem,distance_distribution_sim_mem,velocity_pdf_sim_mem,sliding_statistics_sim_mem,velocity_correlation_vel_sim_mem = Simulation_statistics_mem.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff)
         
         #save simulated statistics
-        f = open(predicted_statistics_directory_bootstrapp + f'/Stats_inferred_no_{iteration}_' + identifyer +".pickle",'wb')
+        f = open(predicted_statistics_directory_bootstrapp + '/Stats_inferred_no_'+identifyer+f'_{iteration}.pickle','wb')
         pickle.dump([autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,velocity_correlation_vel_sim_no], f)
         f.close()
         
-        f = open(predicted_statistics_directory_bootstrapp + f'/Stats_inferred_mem_{iteration}_' + identifyer +".pickle",'wb')
+        f = open(predicted_statistics_directory_bootstrapp + '/Stats_inferred_mem_'+identifyer+f'_{iteration}.pickle','wb')
         pickle.dump([autocorrelation_results_sim_mem,velocity_correlation_sim_mem,distance_distribution_sim_mem,velocity_pdf_sim_mem,sliding_statistics_sim_mem,velocity_correlation_vel_sim_mem], f)
         f.close()
         
@@ -178,18 +187,23 @@ def partial_inference_simulation(iteration):
         f.close()
         
 
-
 def compute_kernels(force_type, all_terms, all_kernel_functions):
     
     if force_type == "g(dx,vij,vj)_poly":
-        function = all_kernel_functions[3]
+        function = all_kernel_functions[4]
     elif force_type == "g(dx,vij,vi)_poly":
-        function = all_kernel_functions[3]
+        function = all_kernel_functions[4]
     elif force_type == "g(dx,vj)_poly":
-        function = all_kernel_functions[2]
+        function = all_kernel_functions[3]
     elif force_type == "g(dx,vi)_poly":
-        function = all_kernel_functions[2]
+        function = all_kernel_functions[3]
     elif force_type == "g(dx,dv)_poly":
+        function = all_kernel_functions[2]
+    elif force_type == "g(vj)_poly":
+        function = all_kernel_functions[1]
+    elif force_type == "g(vi)_poly":
+        function = all_kernel_functions[1]
+    elif force_type == "g(dv)_poly":
         function = all_kernel_functions[1]
     elif force_type == "g(dx)_poly":
         function = all_kernel_functions[0]
@@ -248,7 +262,26 @@ def generate_labels(force_type, terms):
                 label += "$\\Delta x$" if j == 1 else f"$\\Delta x^{j}$"
             if i > 0:
                 label += " $v$" if i == 1 else f" $v^{i}$" if label else f"$v^{i}$"
+                
+        elif force_type == "g(dv)_poly":
+            i, = term[0]
+            if i > 0:
+                label += " $\\Delta v$" if i == 1 else f" $\\Delta v^{i}$" if label else f"$\\Delta v^{i}$"
             
+        elif force_type == "g(dx)_poly":
+            i, = term[0]
+            if i > 0:
+                label += " $\\Delta x$" if i == 1 else f" $\\Delta x^{i}$" if label else f"$\\Delta x^{i}$"
+                
+        elif force_type == "g(vi)_poly":
+            i, = term[0]
+            if i > 0:
+                label += " $v_{{i}}$" if i == 1 else f" $v_{{i}}^{i}$" if label else f"$v_{{i}}^{i}$"
+                
+        elif force_type == "g(vj)_poly":
+            i, = term[0]
+            if i > 0:
+                label += " $v_{{i}}$" if i == 1 else f" $v_{{j}}^{i}$" if label else f"$v_{{j}}^{i}$"
         
         latex_labels.append(label.strip())
         
@@ -257,7 +290,7 @@ def generate_labels(force_type, terms):
 
 
 single_cell_order = 1
-cell_types = ['MCF10A', 'MDA-MB-231']     
+cell_types = ['MCF10A', 'MDA-MB-231']    
 dim = 1
 factor_divide = 500
 
@@ -266,22 +299,28 @@ oversample = 30
 repeats = 30
 
 bootstrapp = True
-N_boot = 100
+N_boot = 128
     
 percentiles = np.array([95,99,100])
 n_percentiles = len(percentiles)
 
 decay = 5/factor_divide
 
-#all_force_types = ["g(dx)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(dx,vij,vi)_poly"]
-all_force_types = ["g(dx,vij,vi)_poly"]
+all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(dx,vij,vi)_poly"]
 n_forces = len(all_force_types)
 
 max_order = 3
 all_orders = np.arange(1,max_order+1,2)
 
-N_exp = 1
-r0s = np.array([5,15,25,45,55])/factor_divide
+N_exp = 5
+exponentials = {1: np.array([25])/factor_divide,
+                2: np.array([15,45])/factor_divide,
+                3: np.array([15,25,45])/factor_divide,
+                4: np.array([5,15,25,45])/factor_divide,
+                5: np.array([5,15,25,45,55])/factor_divide,
+                6: np.array([5,15,25,45,55,65])/factor_divide}
+
+r0s = exponentials[N_exp]
 
 bins_v = np.arange(0, 110, 10)
 bins_v2 = np.arange(0, 110, 5)
@@ -329,16 +368,16 @@ for i,cell_type in enumerate(cell_types):
 
                                                  
                 Nb = All_Nbs[i,j,k,l]
-                #Nb = 3
                 identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_Nb_{Nb}'
+                
                 f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'rb')
                 average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced = pickle.load(f)
                 f.close()
                 
-                print(average_coefficients)
-                print(average_single_cell)
-                print(average_boundary)
-                
+                f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
+                Inference_results = pickle.load(f)
+                f.close()
+                                
                 latex_labels = generate_labels(force_type,all_terms_reduced)             
                 
                 plt.style.use('dark_background')
@@ -405,39 +444,102 @@ for i,cell_type in enumerate(cell_types):
                 
                 Cummulative_information_non_reciprocal[i,j,k,l] = cummulative_information_in_v
                 
+#%%
 
+def generate_labels_forces(force_type):
+            
+    if force_type == "g(dx,vij,vi)_poly":
+        label = "$G(\Delta x, \Delta v, v_{i})$"
                 
-fig = plt.figure(figsize = (8,4))
-ax = fig.add_subplot(111)
-#ax2 = fig.add_subplot(212)
+    elif force_type == "g(dx,vij,vj)_poly":
+        label = "$G(\Delta x, \Delta v, v_{j})$"
+        
+    elif force_type == "g(dx,dv)_poly":
+        label = "$G(\Delta x, \Delta v)$"
+            
+    elif force_type == "g(dx,vj)_poly":
+        label = "$G(\Delta x, v_{j})$"
+            
+    elif force_type == "g(dx,vi)_poly":
+        label = "$G(\Delta x, v_{i})$"
+            
+    elif force_type == "g(dv)_poly":
+        label = "$G(\Delta v)$"
+        
+    elif force_type == "g(dx)_poly":
+        label = "$G(\Delta x)$"
+            
+    elif force_type == "g(vi)_poly":
+        label = "$G(v_i)$"
+        
+    elif force_type == "g(vj)_poly":
+        label = "$G(v_j)$"
+                
+    return label
 
+           
+fig = plt.figure(figsize = (16,6), dpi = 300)
+
+colors_forces = ['#f18bd1', '#c3f18b', '#f1bb8b', '#f18bd1', '#59b1fb', '#b32dff', '#8beef1', '#fbd459']
+
+
+ax = fig.add_subplot(121)
 x = 1
 all_labels = []
+x_positions = []
 
-for i,cell_type in enumerate(cell_types):
-    for j,force_type in enumerate(all_force_types):
-        for k,order in enumerate(all_orders):
-            for l,percentile in enumerate(percentiles):
+i = 0
+cell_type = 'MCF10A'
 
-                R2 = np.nanmean(Average_R2[i,j,k,l])
-                Cumm_information = Cummulative_information[i,j,k,l]
-                max_info = np.max(Cummulative_information[i])
+for j,force_type in enumerate(all_force_types):
+    all_xs = []
+    
+    for k,order in enumerate(all_orders):
+        for l,percentile in enumerate(percentiles):
+            all_xs.append(x)
+            
+            R2 = np.nanmean(Average_R2[i,j,k,l])
+            Cumm_information = Cummulative_information[i,j,k,l]
+            max_info = np.max(Cummulative_information[i])
+            
+            if force_type == "g(dx,vij,vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
                 
-                if force_type == "g(dx,vij,vi)_poly":
-                    ax.bar(x, R2, color = '#fbd459')
-                    #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
-                else:
-                    ax.bar(x, R2, color = '#59b1fb')
-                    #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
-                x += 1
+            elif force_type == "g(dx,dv)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
                 
-                if percentile == 100:
-                    label = f'{order}, {percentile}'
-                else:
-                    label = f'{order}, 0{percentile}'
-                    
-                all_labels.append(label)
+            elif force_type == "g(dx,vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
                 
+            elif force_type == "g(dx,vj)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            elif force_type == "g(dv)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            elif force_type == "g(vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            elif force_type == "g(vj)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+            
+            elif force_type == "g(dx)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            x += 1
+                            
+    x_positions.append(np.nanmean(np.array(all_xs)))
+    all_labels.append(generate_labels_forces(force_type))
+        
+        
 ax.tick_params(labelsize = 15, length = 10, width = 2, bottom = False, labelbottom = False)
 ax.set_yscale('linear')
 ax.set_ylabel('average $R^2$', fontsize = 20)
@@ -448,37 +550,107 @@ ax.spines['left'].set_linewidth(2)
 ax.spines['right'].set_linewidth(2)     
 ax.hlines(0,-1,x+1, color = 'white', lw = 2)
 ax.set_xlim(0,x)
-ax.set_xticks(np.arange(1,x))
-ax.set_xticklabels(all_labels)
-plt.xticks(rotation = 90)
 
-ax.vlines(6.5, -1, 1, color = 'white', lw = 1, linestyle = '--')
-ax.vlines(12.5, -1, 1, color = 'white', lw = 1)
-ax.vlines(18.5, -1, 1, color = 'white', lw = 1, linestyle = '--')
-ax.text(4.5, 1.3, 'MCF10A', fontsize = 20)
-ax.text(14.5, 1.3, 'MDA-MB-231', fontsize = 20)
-ax.text(1.5, 1.1, 'g(dx,dv)', fontsize = 15, color = '#59b1fb')
-ax.text(7.5, 1.1, 'g(dx,dv,v)', fontsize = 15, color = '#fbd459')
-ax.text(13.5, 1.1, 'g(dx,dv)', fontsize = 15, color = '#59b1fb')
-ax.text(19.5, 1.1, 'g(dx,dv,v)', fontsize = 15, color = '#fbd459')
+n = 0
+i = 0
+for j,force_type in enumerate(all_force_types):
+    if n != 0:
+        ax.vlines(x_positions[n]-3, -1, 1, color = 'white', lw = 1, linestyle = '--')
+    ax.text(x_positions[n]-0.5, 1.1, all_labels[n], fontsize = 10, color = colors_forces[j], rotation = 90)
+    n += 1
+        
+ax.text(20, 1.3, 'MCF10A', fontsize = 15)
 
-#ax2.tick_params(labelsize = 15, length = 10, width = 2)
-#ax2.set_yscale('linear')
-#ax2.set_ylabel('norm. cum. info', fontsize = 20)
-#ax2.set_ylim(0,1)
-#ax2.spines['top'].set_linewidth(2)
-#ax2.spines['bottom'].set_linewidth(2)
-#ax2.spines['left'].set_linewidth(2)
-#ax2.spines['right'].set_linewidth(2)     
-#ax2.hlines(0,-1,x+1, color = 'white', lw = 2)
-#ax2.set_xlim(0,x)
-#ax2.set_xticks(np.arange(1,x))
-#ax2.set_xticklabels(all_labels)
-#plt.xticks(rotation = 90)
+ax.plot([25,27],[0.85,0.85], lw = 1, color = 'white')
+ax.plot([28,30],[0.85,0.85], lw = 1, color = 'white')
+ax.text(25.5, 0.87, '1st order', fontsize = 8, rotation = 90)
+ax.text(28.5, 0.87, '3rd order', fontsize = 8, rotation = 90)
 
-#ax2.vlines(6.5, -1, 1, color = 'white', lw = 1, linestyle = '--')
-#ax2.vlines(12.5, -1, 1, color = 'white', lw = 1)
-#ax2.vlines(18.5, -1, 1, color = 'white', lw = 1, linestyle = '--')
+ax.text(24.75, 0.5, '95th percentile', fontsize = 6, rotation = 90, color = 'red')
+ax.text(25.75, 0.5, '99th percentile', fontsize = 6, rotation = 90, color = 'red')
+ax.text(26.75, 0.5, '100th percentile', fontsize = 6, rotation = 90, color = 'red')
+
+
+
+ax = fig.add_subplot(122)
+x = 1
+all_labels = []
+x_positions = []
+
+cell_type = 'MDA-MB-231'
+i = 1
+for j,force_type in enumerate(all_force_types):
+    all_xs = []
+    
+    for k,order in enumerate(all_orders):
+        for l,percentile in enumerate(percentiles):
+            all_xs.append(x)
+            
+            R2 = np.nanmean(Average_R2[i,j,k,l])
+            Cumm_information = Cummulative_information[i,j,k,l]
+            max_info = np.max(Cummulative_information[i])
+            
+            if force_type == "g(dx,vij,vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
+                
+            elif force_type == "g(dx,dv)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            elif force_type == "g(dx,vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            elif force_type == "g(dx,vj)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            elif force_type == "g(dv)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            elif force_type == "g(vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            elif force_type == "g(vj)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+            
+            elif force_type == "g(dx)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#59b1fb')
+                
+            x += 1
+                            
+    x_positions.append(np.nanmean(np.array(all_xs)))
+    all_labels.append(generate_labels_forces(force_type))
+        
+        
+ax.tick_params(labelsize = 15, length = 10, width = 2, bottom = False, labelbottom = False, left = False, labelleft = False)
+ax.set_yscale('linear')
+#ax.set_ylabel('average $R^2$', fontsize = 20)
+ax.set_ylim(-0.1,1)
+ax.spines['top'].set_linewidth(2)
+ax.spines['bottom'].set_linewidth(2)
+ax.spines['left'].set_linewidth(2)
+ax.spines['right'].set_linewidth(2)     
+ax.hlines(0,-1,x+1, color = 'white', lw = 2)
+ax.set_xlim(0,x)
+
+
+n = 0
+i = 1
+for j,force_type in enumerate(all_force_types):
+    if n != 0:
+        ax.vlines(x_positions[n]-3, -1, 1, color = 'white', lw = 1, linestyle = '--')
+    ax.text(x_positions[n]-0.5, 1.1, all_labels[n], fontsize = 10, color = colors_forces[j], rotation = 90)
+    n += 1
+        
+ax.text(20, 1.3, 'MDA-MB-231', fontsize = 15)
+
+plt.subplots_adjust(wspace = 0.05)
  
 plt.savefig('R2_summary_fig.png', bbox_inches = "tight", transparent = True, dpi = 200)
 plt.show()

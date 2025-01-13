@@ -303,8 +303,7 @@ n_percentiles = len(percentiles)
 
 decay = 5
 
-all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(dx,vij,vi)_poly"]
-#all_force_types = ["g(dx,dv)_poly", "g(dx,vij,vi)_poly"]
+all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(dx,vij,vi)_poly", "g(dx,vij,vj)_poly"]
 n_forces = len(all_force_types)
 
 max_order = 3
@@ -327,7 +326,7 @@ bins_r = np.arange(0, 112, 12)
 #############################################################################################################################################################################
 #                                                                 Reduce the basis to a final inferrable basis
 #############################################################################################################################################################################
-'''
+
 All_Nbs = np.empty((len(cell_types),n_forces,len(all_orders),n_percentiles), dtype = int)
 
 for i,cell_type in enumerate(cell_types):
@@ -417,7 +416,7 @@ for i,cell_type in enumerate(cell_types):
                         All_Nbs[i,j,k,l] = len(kernels_2)
                                                 
                         np.save(inferred_model_directory+'/All_Nbs', All_Nbs)
-'''
+
 #############################################################################################################################################################################
 #                                                       predict dynamics of final reduced model
 #############################################################################################################################################################################

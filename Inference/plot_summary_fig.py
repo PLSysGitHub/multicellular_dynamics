@@ -447,7 +447,7 @@ class Plotter:
         sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
         bar = ax.bar(x, sliding_frequency, color=color)
         #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
-        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
+        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = color)
         
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
