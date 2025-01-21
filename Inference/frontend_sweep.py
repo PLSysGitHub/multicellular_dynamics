@@ -30,7 +30,7 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 from pathos.multiprocessing import Pool
 
-inference_ID = 'basis_reduction_complete'
+inference_ID = 'basis_reduction_complete_v2'
 
 experimental_stats_directory = 'inference_results/experimental_statistics'
 mkdir(experimental_stats_directory)
@@ -75,10 +75,13 @@ def kernel_function_poly_dx_dv(r0,exponents):
 def kernel_function_poly_dx_vi(r0,exponents):
     return lambda r, v: np.exp(-(np.abs(r) / r0))*np.power(r, exponents[1])*np.power(v, exponents[0])
 
+def kernel_function_poly_dv_vi(r0,exponents):
+    return lambda r, vij, v: np.exp(-(np.abs(r) / r0))*np.power(v, exponents[0])*np.power(vij, exponents[1])
+
 def kernel_function_poly_dx_dv_vi(r0,exponents):
     return lambda r, vij, v: np.exp(-(np.abs(r) / r0))*np.power(v, exponents[0])*np.power(r, exponents[2])*np.power(vij, exponents[1])
  
-all_kernel_functions = [kernel_function_poly_dx, kernel_function_poly_v, kernel_function_poly_dx_dv, kernel_function_poly_dx_vi, kernel_function_poly_dx_dv_vi]
+all_kernel_functions = [kernel_function_poly_dx, kernel_function_poly_v, kernel_function_poly_dx_dv, kernel_function_poly_dx_vi, kernel_function_poly_dv_vi, kernel_function_poly_dx_dv_vi]
    
     
 def partial_inference_simulation(iteration):
@@ -97,6 +100,10 @@ def partial_inference_simulation(iteration):
         basis_type = 'twocell_general_basis_dx_dv_vj'
     elif force_type == "g(dx,vij,vi)_poly":
         basis_type = 'twocell_general_basis_dx_dv_vi'
+    elif force_type == "g(vij,vj)_poly":
+        basis_type = 'twocell_general_basis_dv_vj'
+    elif force_type == "g(vij,vi)_poly":
+        basis_type = 'twocell_general_basis_dv_vi'
     elif force_type == "g(dx,vj)_poly":
         basis_type = 'twocell_general_basis_dx_vj'
     elif force_type == "g(dx,vi)_poly":
@@ -209,8 +216,12 @@ def compute_experimental_statistics(i):
 def compute_kernels(force_type, all_terms, all_kernel_functions):
     
     if force_type == "g(dx,vij,vj)_poly":
-        function = all_kernel_functions[4]
+        function = all_kernel_functions[5]
     elif force_type == "g(dx,vij,vi)_poly":
+        function = all_kernel_functions[5]
+    elif force_type == "g(vij,vj)_poly":
+        function = all_kernel_functions[4]
+    elif force_type == "g(vij,vi)_poly":
         function = all_kernel_functions[4]
     elif force_type == "g(dx,vj)_poly":
         function = all_kernel_functions[3]
@@ -251,6 +262,9 @@ def load_data(path, N_boot):
         f.close()
         data_mem.append(all_inference_results_mem)
         
+        os.remove(path+f"_no_{iteration}.pickle")
+        os.remove(path+f"_mem_{iteration}.pickle")
+        
     return data_mem, data_no
 
 
@@ -268,6 +282,8 @@ def load_statistics(path, N_boot):
         f = open(path + f'_{iteration}.pickle','rb')
         [autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel] = pickle.load(f)
         f.close()
+        
+        os.remove(path + f'_{iteration}.pickle')
         
         all_autocorrelation_results.append(autocorrelation_results[1])
         all_velocity_correlation.append(velocity_correlation[1])
@@ -303,7 +319,7 @@ n_percentiles = len(percentiles)
 
 decay = 5
 
-all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(dx,vij,vi)_poly", "g(dx,vij,vj)_poly"]
+all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(vij,vj)_poly", "g(dx,vij,vi)_poly", "g(dx,vij,vj)_poly"]
 n_forces = len(all_force_types)
 
 max_order = 3
@@ -327,8 +343,6 @@ bins_r = np.arange(0, 112, 12)
 #                                                                 Reduce the basis to a final inferrable basis
 #############################################################################################################################################################################
 
-All_Nbs = np.empty((len(cell_types),n_forces,len(all_orders),n_percentiles), dtype = int)
-
 for i,cell_type in enumerate(cell_types):
     for j,force_type in enumerate(all_force_types):
         for k,order in enumerate(all_orders):
@@ -348,18 +362,22 @@ for i,cell_type in enumerate(cell_types):
                     all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
                 elif force_type == "g(dx,vij,vi)_poly":
                     all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+                elif force_type == "g(vij,vj)_poly":
+                    all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
+                elif force_type == "g(vij,vi)_poly":
+                    all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
                 elif force_type == "g(dx,vj)_poly":
-                    all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) if (i+j) in list(np.arange(1,order+1,2)) and j in (0,1)]
+                    all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
                 elif force_type == "g(dx,vi)_poly":
-                    all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) if (i+j) in list(np.arange(1,order+1,2)) and j in (0,1)]
+                    all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
                 elif force_type == "g(dx,dv)_poly":
-                    all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) if (i+j) in list(np.arange(1,order+1,2)) and j in (0,1)]
+                    all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
                 elif force_type == "g(dv)_poly":
-                    all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2)) and i in (0,1)]
+                    all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
                 elif force_type == "g(vi)_poly":
-                    all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2)) and i in (0,1)]
+                    all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
                 elif force_type == "g(vj)_poly":
-                    all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2)) and i in (0,1)]
+                    all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
                 elif force_type == "g(dx)_poly":
                     all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2)) and i in (0,1)]
                                     
@@ -373,7 +391,7 @@ for i,cell_type in enumerate(cell_types):
                     print(f"Inferring for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, {percentile}, {count}")
                     
                     kernels_2 = compute_kernels(force_type, all_terms_reduced, all_kernel_functions)
-                    identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_Nb_{len(kernels_2)}'
+                    identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'
                     mode_simulate = False
                     tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, 
                               bins_v, bins_v2, bins_r, mode_simulate) for i in range(N_boot)]
@@ -384,20 +402,21 @@ for i,cell_type in enumerate(cell_types):
                     # Load data                    
                     data_mem, data_no = load_data(inferred_model_directory_bootstrapp + '/' + identifyer, N_boot)
                     
-                    # Average the bootstrapped results
-                    for mem_id,data in zip(['mem', 'no'], [data_mem, data_no]):
-                        average_coefficients = np.nanmean(np.array([data[i][1] for i in range(N_boot)]), axis = 0)
-                        error_coefficients = np.nanstd(np.array([data[i][1] for i in range(N_boot)]), axis = 0) 
-                        signal_to_noise_coefficients = np.abs(average_coefficients)/error_coefficients
-                        average_information = np.nanmean(np.array([data[i][0] for i in range(N_boot)]), axis = 0)
-                        error_information = np.nanstd(np.array([data[i][0] for i in range(N_boot)]), axis = 0) 
-                        average_boundary = np.nanmean(np.array([data[i][3] for i in range(N_boot)]), axis = 0)
-                        average_single_cell = np.nanmean(np.array([data[i][4] for i in range(N_boot)]), axis = 0)
-                        
-                        # Save all bootstrapped results
-                        f = open(inferred_model_directory + '/reduced_inference_results_' + identifyer+"_{mem_id}"+".pickle",'wb')
-                        pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced], f)
-                        f.close()
+                    # Average the bootstrapped results                       
+                    mem_id = 'mem'
+                    data = data_mem
+                    average_coefficients = np.nanmean(np.array([data[i][1] for i in range(N_boot)]), axis = 0)
+                    error_coefficients = np.nanstd(np.array([data[i][1] for i in range(N_boot)]), axis = 0) 
+                    signal_to_noise_coefficients = np.abs(average_coefficients)/error_coefficients
+                    average_information = np.nanmean(np.array([data[i][0] for i in range(N_boot)]), axis = 0)
+                    error_information = np.nanstd(np.array([data[i][0] for i in range(N_boot)]), axis = 0) 
+                    average_boundary = np.nanmean(np.array([data[i][3] for i in range(N_boot)]), axis = 0)
+                    average_single_cell = np.nanmean(np.array([data[i][4] for i in range(N_boot)]), axis = 0)
+                    
+                    # Save all bootstrapped results
+                    #f = open(inferred_model_directory + '/reduced_inference_results_' + identifyer+f"_{mem_id}"+".pickle",'wb')
+                    #pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,len(kernels_2)], f)
+                    #f.close()
                                         
                     if np.min(signal_to_noise_coefficients)<3:
                         min_index = np.argmin(signal_to_noise_coefficients)
@@ -410,19 +429,15 @@ for i,cell_type in enumerate(cell_types):
                         print("All the coefficients can be significantly inferred!")
                         
                         f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'wb')
-                        pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced], f)
+                        pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,len(kernels_2)], f)
                         f.close()
+                                                                        
                         
-                        All_Nbs[i,j,k,l] = len(kernels_2)
-                                                
-                        np.save(inferred_model_directory+'/All_Nbs', All_Nbs)
-
 #############################################################################################################################################################################
 #                                                       predict dynamics of final reduced model
 #############################################################################################################################################################################
 
 
-All_Nbs = np.load(inferred_model_directory+'/All_Nbs.npy')
 mode_calculate_experimental_statistics = False
 
 print('All candidate models have been reduced to a final set of basis functions. Starting the evaluation of the model now ...')
@@ -498,16 +513,15 @@ for i,cell_type in enumerate(cell_types):
         for k,order in enumerate(all_orders):
             for j,force_type in enumerate(all_force_types):
                 
-                Nb = All_Nbs[i,j,k,l]
                 
                 #############################################################################################################################
                 #                                         Perform inference and simulations for the final reduced model
                 #############################################################################################################################
                 
-                identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_Nb_{Nb}'  
+                identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'  
                 
                 f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'rb')
-                average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced = pickle.load(f)
+                average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,Nb = pickle.load(f)
                 f.close()
                 
                 kernels_2 = compute_kernels(force_type, all_terms_reduced, all_kernel_functions)

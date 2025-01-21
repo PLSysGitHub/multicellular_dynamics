@@ -30,7 +30,7 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 from pathos.multiprocessing import Pool
 
-inference_ID = 'basis_reduction_complete'
+inference_ID = 'basis_reduction_complete_v2'
 
 experimental_stats_directory = 'inference_results/experimental_statistics'
 mkdir(experimental_stats_directory)
@@ -241,6 +241,20 @@ def generate_labels(force_type, terms):
                 label += " $\\Delta v$" if j == 1 else f" $\\Delta v^{j}$" if label else f"$\\Delta v^{j}$"
             if i > 0:
                 label += " $v_{{i}}$" if i == 1 else f" $v_{{j}}^{i}$" if label else f"$v_{{j}}^{i}$"
+                
+        elif force_type == "g(vij,vi)_poly":
+            i, j = term[0]
+            if j > 0:
+                label += " $\\Delta v$" if j == 1 else f" $\\Delta v^{j}$" if label else f"$\\Delta v^{j}$"
+            if i > 0:
+                label += " $v_{{i}}$" if i == 1 else f" $v_{{i}}^{i}$" if label else f"$v_{{i}}^{i}$"
+                    
+        elif force_type == "g(vij,vj)_poly":
+            i, j = term[0]
+            if j > 0:
+                label += " $\\Delta v$" if j == 1 else f" $\\Delta v^{j}$" if label else f"$\\Delta v^{j}$"
+            if i > 0:
+                label += " $v_{{i}}$" if i == 1 else f" $v_{{j}}^{i}$" if label else f"$v_{{j}}^{i}$"
             
         elif force_type == "g(dx,dv)_poly":
             i, j = term[0]
@@ -306,7 +320,7 @@ n_percentiles = len(percentiles)
 
 decay = 5/factor_divide
 
-all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(dx,vij,vi)_poly"]
+all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(vij,vj)_poly", "g(dx,vij,vi)_poly", "g(dx,vij,vj)_poly"]
 n_forces = len(all_force_types)
 
 max_order = 3
@@ -330,7 +344,6 @@ bins_r = np.arange(0, 112, 12)
 #                                                                 Reduce the basis to a final inferrable basis
 #############################################################################################################################################################################
 
-All_Nbs = np.load(inferred_model_directory+'/All_Nbs.npy')
 '''
 i = 1                
 cell_type = cell_types[i]
@@ -352,10 +365,11 @@ if cell_type == "MDA-MB-231":
 Average_R2 = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles,6))
 Cummulative_information = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles))
 Cummulative_information_non_reciprocal = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles))
+All_Nbs = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles))
 
 for i,cell_type in enumerate(cell_types):
-    for l,percentile in enumerate(percentiles):
-        
+    for j,force_type in enumerate(all_force_types):
+            
         if cell_type == "MCF10A":
             tau_inf = 0.5
             factor = 2.5
@@ -364,20 +378,18 @@ for i,cell_type in enumerate(cell_types):
             factor = 1.25
                         
         for k,order in enumerate(all_orders):
-            for j,force_type in enumerate(all_force_types):
+            for l,percentile in enumerate(percentiles):
 
-                                                 
-                Nb = All_Nbs[i,j,k,l]
-                identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_Nb_{Nb}'
+                identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'
                 
                 f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'rb')
-                average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced = pickle.load(f)
+                average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,Nb = pickle.load(f)
                 f.close()
                 
                 f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
                 Inference_results = pickle.load(f)
                 f.close()
-                                
+                
                 latex_labels = generate_labels(force_type,all_terms_reduced)             
                 
                 plt.style.use('dark_background')
@@ -443,7 +455,7 @@ for i,cell_type in enumerate(cell_types):
                             cummulative_information_in_v += average_information[2:][q]
                 
                 Cummulative_information_non_reciprocal[i,j,k,l] = cummulative_information_in_v
-                
+                All_Nbs[i,j,k,l] = Nb
 #%%
 
 def generate_labels_forces(force_type):
@@ -453,6 +465,12 @@ def generate_labels_forces(force_type):
                 
     elif force_type == "g(dx,vij,vj)_poly":
         label = "$G(\Delta x, \Delta v, v_{j})$"
+        
+    elif force_type == "g(vij,vi)_poly":
+        label = "$G(|\Delta x|, \Delta v, v_{i})$"
+                
+    elif force_type == "g(vij,vj)_poly":
+        label = "$G(|\Delta x|, \Delta v, v_{j})$"
         
     elif force_type == "g(dx,dv)_poly":
         label = "$G(\Delta x, \Delta v)$"
@@ -464,23 +482,23 @@ def generate_labels_forces(force_type):
         label = "$G(\Delta x, v_{i})$"
             
     elif force_type == "g(dv)_poly":
-        label = "$G(\Delta v)$"
+        label = "$G(|\Delta x|,\Delta v)$"
         
     elif force_type == "g(dx)_poly":
         label = "$G(\Delta x)$"
             
     elif force_type == "g(vi)_poly":
-        label = "$G(v_i)$"
+        label = "$G(|\Delta x|,v_i)$"
         
     elif force_type == "g(vj)_poly":
-        label = "$G(v_j)$"
+        label = "$G(|\Delta x|,v_j)$"
                 
     return label
 
            
 fig = plt.figure(figsize = (16,6), dpi = 300)
 
-colors_forces = ['#f18bd1', '#c3f18b', '#f1bb8b', '#f18bd1', '#59b1fb', '#b32dff', '#8beef1', '#fbd459']
+colors_forces = ['#8acd34', '#c3f18b', '#f1bb8b', '#f18bd1', '#59b1fb', '#b32dff', '#8beef1', '#cd3477', '#34cda6', '#fbd459', '#ff9191']
 
 
 ax = fig.add_subplot(121)
@@ -503,6 +521,18 @@ for j,force_type in enumerate(all_force_types):
             max_info = np.max(Cummulative_information[i])
             
             if force_type == "g(dx,vij,vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
+                
+            elif force_type == "g(dx,vij,vj)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
+                
+            elif force_type == "g(vij,vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
+                
+            elif force_type == "g(vij,vj)_poly":
                 ax.bar(x, R2, color = colors_forces[j])
                 #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
                 
@@ -591,6 +621,18 @@ for j,force_type in enumerate(all_force_types):
             max_info = np.max(Cummulative_information[i])
             
             if force_type == "g(dx,vij,vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
+                
+            elif force_type == "g(dx,vij,vj)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
+                
+            elif force_type == "g(vij,vi)_poly":
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
+                
+            elif force_type == "g(vij,vj)_poly":
                 ax.bar(x, R2, color = colors_forces[j])
                 #ax2.bar(x, Cumm_information/max_info, color = '#fbd459')
                 

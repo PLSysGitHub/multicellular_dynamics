@@ -23,7 +23,7 @@ from infer_simulate import InferencePerformer
 from evaluate_statistics import Evaluate
 import SIFI_bases
 
-inference_ID = 'dome_extended_detailed_compr_cutoff'
+inference_ID = 'inference_results_single'
 
 
 inference_results_directory = "inference_results" 
@@ -53,22 +53,22 @@ mode_evaluate = True
 #############################################################################################################################
 
 single_cell_order = 1
-cell_type = 'MCF10A'
-force_type = "g(dv)_poly"
+cell_type = 'MDA-MB-231'
+force_type = "g(vj)_poly"
 dim = 1
 factor_divide = 500
 
 N_particles = 7
 oversample = 30
-repeats = 3
+repeats = 30
 
 bootstrapp = False
-N_boot = 2
+N_boot = 1
 
-percentile = 99
+percentile = 95
 decay = 5
 order = 1
-N_exp = 1
+N_exp = 5
 
 
 exponentials = {1: np.array([25])/factor_divide,
@@ -128,189 +128,105 @@ def kernel_function_poly_dx(r0,exponents):
 def kernel_function_poly_v(r0,exponents):
     return lambda r, v: np.exp(-(np.abs(r) / r0))*np.power(v, exponents[0])
 
-def kernel_function_poly_dx_dv(r0,v0,decay,exponents):
+def kernel_function_poly_dx_dv(r0,exponents):
     return lambda r, vij: np.exp(-(np.abs(r) / r0))*np.power(r, exponents[1])*np.power(vij, exponents[0])
 
-def kernel_function_poly_dx_vi(r0,v0,decay,exponents):
+def kernel_function_poly_dx_vi(r0,exponents):
     return lambda r, v: np.exp(-(np.abs(r) / r0))*np.power(r, exponents[1])*np.power(v, exponents[0])
 
-def kernel_function_poly_dx_dv_vi(r0,v0,decay,exponents):
+def kernel_function_poly_dv_vi(r0,exponents):
+    return lambda r, vij, v: np.exp(-(np.abs(r) / r0))*np.power(v, exponents[0])*np.power(vij, exponents[1])
+
+def kernel_function_poly_dx_dv_vi(r0,exponents):
     return lambda r, vij, v: np.exp(-(np.abs(r) / r0))*np.power(v, exponents[0])*np.power(r, exponents[2])*np.power(vij, exponents[1])
+ 
+all_kernel_functions = [kernel_function_poly_dx, kernel_function_poly_v, kernel_function_poly_dx_dv, kernel_function_poly_dx_vi, kernel_function_poly_dv_vi, kernel_function_poly_dx_dv_vi]
  
 
 identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_v0_{v0}_tau_{tau_inf}_beta_{factor}'
 
  
-if force_type == "g(dx,vij,vj)_poly":
-    all_exponents = [(i,j,k) for i in range(order+1) for j in range(order+1) for k in range(order+1) if (i+j+k) in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_dx_dv_vi(r0,v0,decay,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_dx_dv_vj',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-    }
-    
-elif force_type == "g(dx,vij,vi)_poly":
-    all_exponents = [(i,j,k) for i in range(order+1) for j in range(order+1) for k in range(order+1) if (i+j+k) in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_dx_dv_vi(r0,v0,decay,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_dx_dv_vi',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-    }
 
+def compute_kernels(force_type, all_terms, all_kernel_functions):
+    
+    if force_type == "g(dx,vij,vj)_poly":
+        function = all_kernel_functions[5]
+    elif force_type == "g(dx,vij,vi)_poly":
+        function = all_kernel_functions[5]
+    elif force_type == "g(vij,vj)_poly":
+        function = all_kernel_functions[4]
+    elif force_type == "g(vij,vi)_poly":
+        function = all_kernel_functions[4]
+    elif force_type == "g(dx,vj)_poly":
+        function = all_kernel_functions[3]
+    elif force_type == "g(dx,vi)_poly":
+        function = all_kernel_functions[3]
+    elif force_type == "g(dx,dv)_poly":
+        function = all_kernel_functions[2]
+    elif force_type == "g(vj)_poly":
+        function = all_kernel_functions[1]
+    elif force_type == "g(vi)_poly":
+        function = all_kernel_functions[1]
+    elif force_type == "g(dv)_poly":
+        function = all_kernel_functions[1]
+    elif force_type == "g(dx)_poly":
+        function = all_kernel_functions[0]
+    
+    kernels = []
+    for n in range(len(all_terms)):
+        exponents = all_terms[n][0]
+        r0 = all_terms[n][1]
+        kernels.append(function(r0, exponents))
+    
+    return kernels
+
+if force_type == "g(dx,vij,vj)_poly":
+    basis_type = 'twocell_general_basis_dx_dv_vj'
+    all_term = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+elif force_type == "g(dx,vij,vi)_poly":
+    basis_type = 'twocell_general_basis_dx_dv_vi'
+    all_terms = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+elif force_type == "g(vij,vj)_poly":
+    basis_type = 'twocell_general_basis_dv_vj'
+    all_terms = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
+elif force_type == "g(vij,vi)_poly":
+    basis_type = 'twocell_general_basis_dv_vi'
+    all_terms = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
 elif force_type == "g(dx,vj)_poly":
-    all_exponents = [(i,j) for i in range(order+1) for j in range(order+1) if (i+j) in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_dx_vi(r0,v0,decay,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_dx_vj',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-        }
-    
+    basis_type = 'twocell_general_basis_dx_vj'
+    all_terms = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
 elif force_type == "g(dx,vi)_poly":
-    all_exponents = [(i,j) for i in range(order+1) for j in range(order+1) if (i+j) in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_dx_vi(r0,v0,decay,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_dx_vi',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-        }
-    
+    basis_type = 'twocell_general_basis_dx_vi'
+    all_terms = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
 elif force_type == "g(dx,dv)_poly":
-    all_exponents = [(i,j) for i in range(order+1) for j in range(order+1) if (i+j) in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_dx_dv(r0,v0,decay,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_dx_dv',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-        }
-            
+    basis_type = 'twocell_general_basis_dx_dv'
+    all_terms = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
 elif force_type == "g(dv)_poly":
-    all_exponents = [(i,) for i in range(order+1) if i in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_v(r0,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_dv',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-        }
-    
+    basis_type = 'twocell_general_basis_dv'
+    all_terms = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
 elif force_type == "g(vi)_poly":
-    all_exponents = [(i,) for i in range(order+1) if i in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_v(r0,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_vi',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-        }
-    
+    basis_type = 'twocell_general_basis_vi'
+    all_terms = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
 elif force_type == "g(vj)_poly":
-    all_exponents = [(i,) for i in range(order+1) if i in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_v(r0,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_vj',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-        }
-    
+    basis_type = 'twocell_general_basis_vj'
+    all_terms = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
 elif force_type == "g(dx)_poly":
-    all_exponents = [(i,) for i in range(order+1) if i in list(np.arange(1,order+1,2))]
-    N = len(all_exponents)
-    kernels_1 = []
-    kernels_2 = []
-    for n in np.arange(N):
-        for r0 in r0s:
-            kernels_2.append(kernel_function_poly_dx(r0,all_exponents[n]))
-    basis = {
-         'type': 'twocell_general_basis_dx',
-         'dim': dim,
-         'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
-         'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
-         'kernels_cohesion': kernels_1,
-         'kernels_alignment': kernels_2,
-         'cutoff': v0/factor_divide,
-         'decay': decay/factor_divide
-        }
+    basis_type = 'twocell_general_basis_dx'
+    all_terms = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2)) and i in (0,1)]
+    
+kernels_1 = []
+kernels_2 = compute_kernels(force_type, all_terms, all_kernel_functions)
+basis = {
+     'type': basis_type,
+     'dim': dim,
+     'functions_single': SIFI_bases.velocity_symmetric_1D_gen_order(single_cell_order),
+     'boundary': SIFI_bases.boundary_basis(1, 21, boundary_centre/factor_divide),
+     'kernels_cohesion': kernels_1,
+     'kernels_alignment': kernels_2,
+     'cutoff': v0/factor_divide,
+     'decay': decay/factor_divide
+}
+
 
 if mode_infer:
     
