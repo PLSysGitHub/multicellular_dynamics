@@ -137,7 +137,14 @@ class Evaluate:
         error_pred = stat2.sliding_statistics[4]
         total_error = np.sqrt(error_true**2 + error_pred**2)
         r2_dic['Sliding Frequency'] = 1-((y_true-y_pred)**2)/total_error
-
+        
+        # Behavior Stats
+        y_true = stat1.behavior_stats[0]
+        y_pred = stat2.behavior_stats[0]
+        error_true = stat1.behavior_stats[3]
+        error_pred = stat2.behavior_stats[3]
+        total_error = np.sqrt(error_true**2 + error_pred**2)
+        r2_dic['Behavior Statistics'] = sklearn.metrics.r2_score(y_true, y_pred, sample_weight = total_error)
 
         return r2_dic
     
@@ -228,7 +235,7 @@ class Evaluate:
         data = pd.DataFrame(self.r2_results)
         
         # Define the size of the plot with a ratio of width 2 to height 5
-        plt.figure(figsize=(4.5, 7.5))
+        plt.figure(figsize=(4.5, 8.5))
         
         # Plot heatmap with thin black lines to separate the squares
         sns.heatmap(data, annot=True, cmap='RdYlGn', vmin=0, vmax=1, linewidths=0.5, linecolor='black')
@@ -248,7 +255,7 @@ class Evaluate:
         data = pd.DataFrame(self.r2_results_model)
         
         # Define the size of the plot with a ratio of width 2 to height 5
-        plt.figure(figsize=(5.5, 7.5))
+        plt.figure(figsize=(5.5, 8.5))
         
         # Plot heatmap with thin black lines to separate the squares
         sns.heatmap(data, annot=True, cmap='RdYlGn', vmin=0, vmax=1, linewidths=0.5, linecolor='black')

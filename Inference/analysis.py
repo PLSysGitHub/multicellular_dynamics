@@ -1,4 +1,5 @@
 import numpy as np
+from sklearn.cluster import DBSCAN
 
 class StatisticCalculator():
     def __init__(self, Multicellular_data, pairwise = True, bootstrapp = False, N_boot = 40):
@@ -24,7 +25,7 @@ class StatisticCalculator():
             self.Pairwise_relative_velocities_array = Multicellular_data.Pairwise_relative_velocities_array
                    
             
-    def run_statistic_calculation(self, bins_r, bins_v, bins_v2, cutoff):
+    def run_statistic_calculation(self, bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel):
         
         autocorrelation_results = self.velocity_autocorrelation()
         bins_vel_corr = bins_r
@@ -37,8 +38,9 @@ class StatisticCalculator():
         bins_r = bins_r
         bins_v = np.linspace(0, cutoff, 4)
         velocity_correlation_vel = self.calculate_velocity_correlation_vs_distance_velocity(bins_r, bins_v, cutoff)   
+        behavior_stats = self.calculate_behavior_statistics(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
         
-        return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel
+        return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel,behavior_stats
     
     
     def velocity_autocorrelation(self):
@@ -229,6 +231,74 @@ class StatisticCalculator():
         self.velocity_correlation_velocity = [bins_r[:-1]+dbinr/2, bins_v[:-1]+dbinv/2, bin_means, bin_sems]
         return self.velocity_correlation_velocity
     
+    
+    def calculate_behavior_statistics(self, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel):
+        
+        n_flock = 0
+        n_creep = 0
+        n_slide = 0
+        n_quies = 0
+        n_cluster_list = 0
+        
+        N_clusters = np.zeros((self.Data_array.shape[0],self.Data_array.shape[1]))
+        
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
+
+                pos = self.Data_array[exp,t,:,0]
+                vel = self.Velocity_array[exp,t,:,0]
+
+                index_clean = np.where(np.isnan(pos) == False)[0]
+                clean_positions = pos[index_clean]
+
+                if len(clean_positions) > 0:
+
+                    clustering = DBSCAN(eps=thresh_distance, min_samples=n_cluster_thresh).fit(clean_positions.reshape(-1,1))
+                    n_cluster = 0
+
+                    for cluster_id in np.arange(0,max(list(set(clustering.labels_)))+1):
+
+                        cells_in_cluster = np.where(clustering.labels_ == cluster_id)[0]
+                        ind = np.where(np.in1d(pos, clean_positions[cells_in_cluster]))[0]
+
+                        if len(cells_in_cluster) >= n_cluster_thresh:
+                            n_cluster += 1
+                            n_cluster_list += 1
+
+                            Local_order = []
+                            Local_rms = []
+
+                            for delt in np.arange(t-dT,t+dT+1):
+                                try:
+                                    vel = self.Velocity_array[exp,delt,:,0][ind]
+                                    Local_order.append(np.abs(np.nanmean(vel/np.abs(vel))))
+                                    Local_rms.append(np.sqrt(np.nanmean(vel**2)))
+                                except IndexError:
+                                    continue
+
+                            Local_order = np.nanmean(np.array(Local_order))
+                            Local_rms = np.nanmean(np.array(Local_rms))
+
+                            if Local_order > thresh_flocking and Local_rms > thresh_vel:
+                                n_flock += 1
+                            elif Local_order > thresh_flocking and Local_rms < thresh_vel:
+                                n_creep += 1
+                            elif Local_order < thresh_flocking and Local_rms > thresh_vel:
+                                n_slide += 1
+                            elif Local_order < thresh_flocking and Local_rms < thresh_vel:
+                                n_quies += 1
+
+                    N_clusters[exp,t] = n_cluster
+         
+        Collective_behavior = np.zeros(4)
+        Collective_behavior[0] = n_flock/n_cluster_list
+        Collective_behavior[1] = n_creep/n_cluster_list
+        Collective_behavior[2] = n_slide/n_cluster_list
+        Collective_behavior[3] = n_quies/n_cluster_list
+        
+        self.behavior_stats = [Collective_behavior, n_cluster_list, N_clusters, np.array([0.05,0.05,0.05,0.05])]
+        
+        return self.behavior_stats
     
     
 def compute_phase_space_coverage_2D(Positions, Velocities, x, y):

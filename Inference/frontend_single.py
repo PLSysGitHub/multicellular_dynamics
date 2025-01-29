@@ -100,20 +100,26 @@ processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_d
 #                                           Calculating experimental statistics
 #############################################################################################################################
 
+thresh_distance = 50
+n_cluster_thresh = 4
+thresh_flocking = 0.5
+thresh_vel = 10
+dT = 5
+bins_v = np.arange(0, 110, 10)
+bins_v2 = np.arange(0, 110, 5)
+bins_r = np.arange(0, 110, 10)
+cutoff = v0
+
 if mode_calculate_experimental_statistics:
     
     Experimental_statistics = StatisticCalculator(Data_exp, True, bootstrapp, N_boot)
-    bins_v = np.arange(0, 110, 10)
-    bins_v2 = np.arange(0, 110, 5)
-    bins_r = np.arange(0, 110, 10)
-    cutoff = v0
-    autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff)
-    
+    autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel,behavior_stats = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+        
     experimental_stats_directory = 'inference_results/experimental_statistics'
     mkdir(experimental_stats_directory)
     
     f = open(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}.pickle','wb')
-    pickle.dump([autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel], f)
+    pickle.dump([autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel,behavior_stats], f)
     f.close()
 
 
@@ -255,10 +261,10 @@ if mode_simulate:
     
     # Calculation of predicted statistics
     Simulation_statistics_no = StatisticCalculator(Data_sim_no, True, bootstrapp, N_boot)
-    autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,velocity_correlation_vel_sim_no = Simulation_statistics_no.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff)
+    autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,velocity_correlation_vel_sim_no,behavior_stats_sim_no = Simulation_statistics_no.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
     
     Simulation_statistics_mem = StatisticCalculator(Data_sim_mem, True, bootstrapp, N_boot)
-    autocorrelation_results_sim_mem,velocity_correlation_sim_mem,distance_distribution_sim_mem,velocity_pdf_sim_mem,sliding_statistics_sim_mem,velocity_correlation_vel_sim_mem = Simulation_statistics_mem.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff)
+    autocorrelation_results_sim_mem,velocity_correlation_sim_mem,distance_distribution_sim_mem,velocity_pdf_sim_mem,sliding_statistics_sim_mem,velocity_correlation_vel_sim_mem,behavior_stats_sim_mem = Simulation_statistics_mem.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
     
     #save simulated statistics
     f = open(predicted_statistics_directory + '/Stats_inferred_no_' + identifyer +".pickle",'wb')
@@ -276,7 +282,7 @@ if mode_simulate:
 
 if mode_plot:
     
-    plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0)
+    plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0, x_lim = 100)
     
     save_path = plot_results_directory + f'/{cell_type}/{force_type}/order_{order}'
     mkdir(save_path)

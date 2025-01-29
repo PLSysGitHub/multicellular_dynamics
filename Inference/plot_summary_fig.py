@@ -5,7 +5,7 @@ from helper_functions import get_cell_type_index
 from analysis import compute_phase_space_coverage_2D, compute_phase_space_coverage_2D_vi, compute_phase_space_coverage_2D_vj, compute_phase_space_coverage_vij, compute_phase_space_coverage_vivj, compute_phase_space_coverage_vij_vj
 
 class Plotter:
-    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0):
+    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0, x_lim):
                 
         color_list = plt.get_cmap('Accent').colors
         self.cell_color = color_list[get_cell_type_index(cell_type)]
@@ -13,6 +13,7 @@ class Plotter:
         self.cell_type = cell_type
         self.factor_divide = factor_divide
         self.v0 = v0
+        self.x_lim = x_lim
         
         self.Data_array = StatisticCalculator.Data_array
         self.Velocity_array = StatisticCalculator.Velocity_array
@@ -23,6 +24,7 @@ class Plotter:
         self.velocity_correlation = StatisticCalculator.velocity_correlation
         self.distance_distribution = StatisticCalculator.distance_distribution
         self.sliding_statistics = StatisticCalculator.sliding_statistics
+        self.behavior_stats = StatisticCalculator.behavior_stats
         self.time_exp_list = StatisticCalculator.time_exp_list
         
         self.Data_array_sim_no = Simulation_statistics_no.Data_array
@@ -31,6 +33,7 @@ class Plotter:
         self.velocity_correlation_sim_no = Simulation_statistics_no.velocity_correlation
         self.distance_distribution_sim_no = Simulation_statistics_no.distance_distribution
         self.sliding_statistics_sim_no = Simulation_statistics_no.sliding_statistics
+        self.behavior_stats_sim_no = Simulation_statistics_no.behavior_stats
         self.time_sim_oversampled = Simulation_statistics_no.time_exp_list
         
         self.Data_array_sim_mem = Simulation_statistics_mem.Data_array
@@ -39,6 +42,7 @@ class Plotter:
         self.velocity_correlation_sim_mem = Simulation_statistics_mem.velocity_correlation
         self.distance_distribution_sim_mem = Simulation_statistics_mem.distance_distribution
         self.sliding_statistics_sim_mem = Simulation_statistics_mem.sliding_statistics
+        self.behavior_stats_sim_mem = Simulation_statistics_mem.behavior_stats
         
         if inference_results:
             self.dim = inference_results[0]
@@ -209,50 +213,53 @@ class Plotter:
         self.plot_data_trajectories([ax1a1, ax1a2, ax1a3], self.time_exp_list, self.Data_array, self.cell_type, self.cell_color)
         
         self.plot_velocity_pdf(ax5, self.velocity_pdf, self.cell_type, self.cell_color)
-        self.plot_auto_correlation(ax6, self.autocorrelation_results, self.cell_type, self.cell_color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        self.plot_velocity_correlation_vs_distance(ax7, self.velocity_correlation, self.cell_type, self.cell_color)
-        self.plot_distance_distribution(ax8, self.distance_distribution, self.cell_type, self.cell_color)
-        self.plot_sliding_statistics(ax9, self.sliding_statistics, self.cell_type, self.cell_color, x = 0.5)
-                
+        #self.plot_auto_correlation(ax6, self.autocorrelation_results, self.cell_type, self.cell_color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
+        self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation, self.cell_type, self.cell_color)
+        self.plot_distance_distribution(ax7, self.distance_distribution, self.cell_type, self.cell_color)
+        self.plot_sliding_statistics(ax8, self.sliding_statistics, self.cell_type, self.cell_color, x = 0.5)
+        self.plot_behavior_statistics(ax9, self.behavior_stats, self.cell_type, self.cell_color, dx = -0.25)
+        
         self.plot_data_trajectories([ax1b1, ax1b2, ax1b3], self.time_sim_oversampled, self.Data_array_sim_no, self.cell_type, self.model_colors[15])
         
-        #self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_no, self.cell_type, self.model_colors[15])
+        self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_no, self.cell_type, self.model_colors[15])
         #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_no, self.cell_type, self.model_colors[15], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        #self.plot_velocity_correlation_vs_distance(ax7, self.velocity_correlation_sim_no, self.cell_type, self.model_colors[15])
-        #self.plot_distance_distribution(ax8, self.distance_distribution_sim_no, self.cell_type, self.model_colors[15])
-        #self.plot_sliding_statistics(ax9, self.sliding_statistics_sim_no, self.cell_type, self.model_colors[15], x = 1.5)
+        self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_no, self.cell_type, self.model_colors[15])
+        self.plot_distance_distribution(ax7, self.distance_distribution_sim_no, self.cell_type, self.model_colors[15])
+        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_no, self.cell_type, self.model_colors[15], x = 1.5)
+        self.plot_behavior_statistics(ax9, self.behavior_stats_sim_no, self.cell_type, self.model_colors[15], dx = 0.30)
         
         self.plot_data_trajectories([ax1c1, ax1c2, ax1c3], self.time_sim_oversampled, self.Data_array_sim_mem, self.cell_type, self.model_colors[85])
         
         self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_mem, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        self.plot_velocity_correlation_vs_distance(ax7, self.velocity_correlation_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_distance_distribution(ax8, self.distance_distribution_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_sliding_statistics(ax9, self.sliding_statistics_sim_mem, self.cell_type, self.model_colors[85], x = 1.5)
+        #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_mem, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
+        self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_mem, self.cell_type, self.model_colors[85])
+        self.plot_distance_distribution(ax7, self.distance_distribution_sim_mem, self.cell_type, self.model_colors[85])
+        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_mem, self.cell_type, self.model_colors[85], x = 1.5)
+        self.plot_behavior_statistics(ax9, self.behavior_stats_sim_mem, self.cell_type, self.model_colors[85], dx = 0.25)
         
         ax2.set_ylabel(r"$f_{i}(v)$", fontsize=14)
         ax2.set_xlabel(r"$v$", fontsize=14)
         
         
         if force_type == "g(r)r+h(r,dv)dv":
-            x_heatmap = np.linspace(0, 100, 100)/self.factor_divide
-            y_heatmap = np.linspace(0, 100, 100)/self.factor_divide
+            x_heatmap = np.linspace(0, self.x_lim, 100)/self.factor_divide
+            y_heatmap = np.linspace(0, self.x_lim, 100)/self.factor_divide
         else:
-            x_heatmap = np.linspace(-100, 100, 50)/self.factor_divide
-            y_heatmap = np.linspace(-100, 100, 50)/self.factor_divide
+            x_heatmap = np.linspace(-self.x_lim, self.x_lim, 50)/self.factor_divide
+            y_heatmap = np.linspace(-self.x_lim, self.x_lim, 50)/self.factor_divide
             
         z_heatmap = np.linspace(-60, 60, 9)/self.factor_divide
         
         data = {
-                    'x2': np.linspace(0, 100, 100)/self.factor_divide,
+                    'x2': np.linspace(0, self.x_lim, 100)/self.factor_divide,
                     'functions_single_cell': [lambda v: v**i for i in range(1, self.order+1, 2)],  
                     'single_cell_coef': self.single_cell_coef,
                     'single_cell_coef_mem': self.single_cell_coef_mem,
-                    'x3': np.linspace(0, 100, 100)/self.factor_divide,
+                    'x3': np.linspace(0, self.x_lim, 100)/self.factor_divide,
                     'functions_kernel1': self.basis['kernels_cohesion'],
                     'coef_kernel1': self.coef_kernel1,
                     'coef_kernel1_mem': self.coef_kernel1_mem,
-                    'x4': np.linspace(0, 100, 100)/self.factor_divide,
+                    'x4': np.linspace(0, self.x_lim, 100)/self.factor_divide,
                     'functions_kernel2': self.basis['kernels_alignment'],
                     'coef_kernel2': self.coef_kernel2,
                     'coef_kernel2_mem': self.coef_kernel2_mem,
@@ -419,7 +426,7 @@ class Plotter:
         ax.fill_between(bin_centers, hist - hist_sems, hist + hist_sems, color=color, alpha=0.3)
         ax.set_xlabel('$v$', fontsize=16)
         ax.set_ylabel('$P(v)$', fontsize=16)
-        ax.set_xlim(0, 100)
+        ax.set_xlim(0, self.x_lim)
 
         
     def plot_auto_correlation(self, ax, autocorrelation_results, cell_type, color, 
@@ -449,7 +456,7 @@ class Plotter:
 
     def plot_velocity_correlation_vs_distance(self, ax, velocity_corr_results, cell_type, color):
     
-        ax.hlines(0, 0, 100, lw=1, color="grey")
+        ax.hlines(0, 0, self.x_lim, lw=1, color="grey")
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)
@@ -462,7 +469,7 @@ class Plotter:
     
         ax.set_xlabel(r'$\Delta x$', fontsize=16)
         ax.set_ylabel('$<v_{i} v_{j}>$', fontsize=16)
-        ax.set_xlim(0, 100)
+        ax.set_xlim(0, self.x_lim)
         
     def plot_distance_distribution(self, ax, distance_distribution, cell_type, color):
     
@@ -478,7 +485,7 @@ class Plotter:
     
         ax.set_xlabel(r'$\Delta x$', fontsize=16)
         ax.set_ylabel(r'$P(\Delta x) / P_{0}(\Delta x)$', fontsize=16)
-        ax.set_xlim(0, 100)
+        ax.set_xlim(0, self.x_lim)
 
     def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x):
         
@@ -495,6 +502,29 @@ class Plotter:
         ax.set_ylabel('Sliding Frequency', fontsize=16)
         ax.set_ylim(0, 1.1)
         ax.set(xticklabels=[])
+        
+    def plot_behavior_statistics(self, ax, behavior_stats, cell_type, color, dx):
+        
+        colors = ['dodgerblue', 'lightblue', 'tomato', 'lemonchiffon']
+        x_pos = np.array([1,2,3,4])
+        
+        for i,x in enumerate(x_pos):
+            
+            ax.bar(x+dx, behavior_stats[0][i], color = color, width = 0.3)
+            ax.errorbar(x+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+        
+        ax.set_xlim(0.5,4.5)
+        ax.hlines(0,-10,10, lw = 1.5, color = 'white')
+        ax.set_ylabel('percentage', fontsize = 16)
+        ax.tick_params(labelsize=14, length=6, width=1.5)
+        ax.set_xticks(x_pos)
+        ax.set_xticklabels(['flock', 'creep', 'slide', 'stall'])
+        ax.spines['top'].set_linewidth(1.5)
+        ax.spines['bottom'].set_linewidth(1.5)
+        ax.spines['left'].set_linewidth(1.5)
+        ax.spines['right'].set_linewidth(1.5)
+        plt.xticks(rotation=20)
+        
             
 
     def plot_data_trajectories(self, ax_list, time, Data_full, cell_type, color):
@@ -519,7 +549,7 @@ class Plotter:
         ax.spines['left'].set_linewidth(1.5)
         ax.spines['right'].set_linewidth(1.5)
         ax.tick_params(labelsize=14, length=6, width=1.5)
-        ax.hlines(0, 0, 100, color="grey")
+        ax.hlines(0, 0, self.x_lim, color="grey")
         ax.set_xlim(np.min(x)*self.factor_divide, np.max(x)*self.factor_divide)
 
     def plot_heatmap(self, ax, x, y, functions, coefficients, hist, cmap='viridis'):
@@ -545,8 +575,8 @@ class Plotter:
         plt.colorbar(c, ax=ax)
 
         ax.tick_params(labelsize=14, length=6, width=1.5)
-        ax.hlines(0, -100, 100, color="grey")
-        ax.vlines(0, -100, 100, color="grey")
+        ax.hlines(0, -self.x_lim, self.x_lim, color="grey")
+        ax.vlines(0, -self.x_lim, self.x_lim, color="grey")
         ax.set_xlim(min(x)*self.factor_divide, max(x)*self.factor_divide)
         ax.set_ylim(min(y)*self.factor_divide, max(y)*self.factor_divide)
         
