@@ -234,7 +234,7 @@ class Plotter:
         #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_mem, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_mem, self.cell_type, self.model_colors[85])
         self.plot_distance_distribution(ax7, self.distance_distribution_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_mem, self.cell_type, self.model_colors[85], x = 1.5)
+        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_mem, self.cell_type, self.model_colors[85], x = 2.5)
         self.plot_behavior_statistics(ax9, self.behavior_stats_sim_mem, self.cell_type, self.model_colors[85], dx = 0.25)
         
         ax2.set_ylabel(r"$f_{i}(v)$", fontsize=14)
@@ -426,7 +426,7 @@ class Plotter:
         ax.fill_between(bin_centers, hist - hist_sems, hist + hist_sems, color=color, alpha=0.3)
         ax.set_xlabel('$v$', fontsize=16)
         ax.set_ylabel('$P(v)$', fontsize=16)
-        ax.set_xlim(0, self.x_lim)
+        ax.set_xlim(0, 100)
 
         
     def plot_auto_correlation(self, ax, autocorrelation_results, cell_type, color, 
@@ -468,7 +468,7 @@ class Plotter:
         ax.fill_between(bins, bin_means - bin_sems, bin_means + bin_sems, color=color, alpha=0.3)
     
         ax.set_xlabel(r'$\Delta x$', fontsize=16)
-        ax.set_ylabel('$<v_{i} v_{j}>$', fontsize=16)
+        ax.set_ylabel(r'$\langle v_{i} v_{j} \rangle$', fontsize=16)
         ax.set_xlim(0, self.x_lim)
         
     def plot_distance_distribution(self, ax, distance_distribution, cell_type, color):
@@ -480,19 +480,22 @@ class Plotter:
         ax.tick_params(labelsize=14, length=6, width=1.5)
     
         bin_centers, hist, hist_sems = distance_distribution
+        ax.hlines(1,0,self.x_lim, color = 'k', lw = 2, linestyle = '--')
         ax.plot(bin_centers, hist, label=cell_type, lw=4, color=color)
         ax.fill_between(bin_centers, hist - hist_sems, hist + hist_sems, color=color, alpha=0.3)
     
         ax.set_xlabel(r'$\Delta x$', fontsize=16)
-        ax.set_ylabel(r'$P(\Delta x) / P_{0}(\Delta x)$', fontsize=16)
+        ax.set_ylabel(r'$g(\Delta x)$', fontsize=16)
         ax.set_xlim(0, self.x_lim)
+        ax.set_ylim(0,1.5)
+        ax.set_yticks([0,0.5,1,1.5])
 
     def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x):
         
         sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
         bar = ax.bar(x, sliding_frequency, color=color)
         #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
-        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
+        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
         
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
@@ -509,16 +512,16 @@ class Plotter:
         x_pos = np.array([1,2,3,4])
         
         for i,x in enumerate(x_pos):
+            if i in [0,2]:
+                ax.bar(x+dx, behavior_stats[0][i], color = color, width = 0.3)
+                ax.errorbar(x+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'k')
             
-            ax.bar(x+dx, behavior_stats[0][i], color = color, width = 0.3)
-            ax.errorbar(x+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
-        
         ax.set_xlim(0.5,4.5)
         ax.hlines(0,-10,10, lw = 1.5, color = 'white')
         ax.set_ylabel('percentage', fontsize = 16)
         ax.tick_params(labelsize=14, length=6, width=1.5)
         ax.set_xticks(x_pos)
-        ax.set_xticklabels(['flock', 'creep', 'slide', 'stall'])
+        ax.set_xticklabels(['flock', 'creep', 'gas', 'stall'])
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)

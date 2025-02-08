@@ -53,8 +53,8 @@ class Evaluate:
         r2_dic['Velocity Correlation Velocity'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
         
         # Distance Distribution
-        y_true = stat1.distance_distribution[1]
-        y_pred = stat2.distance_distribution[1]
+        y_true = stat1.distance_distribution[1][:15]
+        y_pred = stat2.distance_distribution[1][:15]
         mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
         r2_dic['Pair Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
         

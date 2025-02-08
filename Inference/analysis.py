@@ -28,14 +28,11 @@ class StatisticCalculator():
     def run_statistic_calculation(self, bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel):
         
         autocorrelation_results = self.velocity_autocorrelation()
-        bins_vel_corr = bins_r
-        velocity_correlation = self.calculate_velocity_correlation_vs_distance(bins_vel_corr, cutoff)
-        bins_dis = bins_r
-        distance_distribution = self.calculate_distance_distribution(bins_dis)
+        velocity_correlation = self.calculate_velocity_correlation_vs_distance(bins_r, cutoff)
+        distance_distribution = self.calculate_distance_distribution()
         bins_vel_pdf = bins_v2
         velocity_pdf = self.calculate_velocity_pdf(bins_vel_pdf)
         sliding_statistics = self.calculate_sliding_statistics(distance_threshold=30)
-        bins_r = bins_r
         bins_v = np.linspace(0, cutoff, 4)
         velocity_correlation_vel = self.calculate_velocity_correlation_vs_distance_velocity(bins_r, bins_v, cutoff)   
         behavior_stats = self.calculate_behavior_statistics(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
@@ -106,24 +103,17 @@ class StatisticCalculator():
         return self.velocity_correlation
     
     
-    def calculate_distance_distribution(self, bins):
+    def calculate_distance_distribution(self):
  
+        bins = np.arange(0,np.nanmax(self.Data_array),10)
+        
         def P0(x, data_full):
-            a = -2 * np.nanmax(data_full)**(-2)
-            b = 2 / np.nanmax(data_full)
+            a = -2 * np.nanmax(self.Data_array)**(-2)
+            b = 2 / np.nanmax(self.Data_array)
             return a * x + b
-
-       
-        distances = []
-
-        for t in range(self.timesteps):
-            for exp in range(self.N_part):
-                for i in range(self.max_number_of_cells):
-                    for j in range(i + 1, self.max_number_of_cells):
-                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
-                        distances.extend(dist[~np.isnan(dist)])
-
-        distances = np.array(distances)
+        
+        distances = self.Pairwise_distances_array.flatten()
+        distances = distances[distances!= 0]
         
         hist, bin_edges = np.histogram(distances, bins=bins, density=True)
         bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
@@ -479,7 +469,44 @@ def compute_phase_space_coverage_vij_vj(Distances, Relative_velocities, Vel, x, 
     
     return H    
     
+
+def compute_phase_space_coverage_vij_V(Distances, Relative_velocities, Vel, x, y, z):
     
+    bin_size_x = np.diff(x)[0]
+    bin_size_y = np.diff(y)[0]
+    bin_size_z = np.diff(z)[0]
+    bins_x = x - bin_size_x
+    bins_y = y - bin_size_y
+    bins_z = z - bin_size_z
+    bins_x = np.append(bins_x, x[-1]+bin_size_x/2)
+    bins_y = np.append(bins_y, y[-1]+bin_size_y/2)
+    bins_z = np.append(bins_z, z[-1]+bin_size_z/2)
+    
+    all_positions = []
+    all_velocities = []
+    all_relative_velocities = []
+    
+    for k in range(Vel.shape[0]):
+        for t in range(Vel.shape[1]):
+            for i in range(Vel.shape[2]):
+                for j in range(Vel.shape[2]):
+                    
+                    vel_i = Vel[k,t,j,0]
+                    vel_j = Vel[k,t,j,0]
+                    delta_v = Relative_velocities[k,t,i,j,0]
+                    relative_distance = Distances[k,t,i,j,0]
+                    
+                    if relative_distance != 0 and delta_v != 0:
+                    
+                        all_velocities.append(vel_i+vel_j)
+                        all_relative_velocities.append(delta_v)
+                        all_positions.append(relative_distance)
+                    
+    All_data = np.stack((np.array(all_positions), np.array(all_relative_velocities), np.array(all_velocities)), axis = 1)
+    
+    H, edges = np.histogramdd(All_data, bins = [bins_x, bins_y, bins_z], density = True)
+    
+    return H    
     
     
     
