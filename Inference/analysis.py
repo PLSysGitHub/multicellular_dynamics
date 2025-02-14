@@ -35,7 +35,7 @@ class StatisticCalculator():
         sliding_statistics = self.calculate_sliding_statistics(distance_threshold=30)
         bins_v = np.linspace(0, cutoff, 4)
         velocity_correlation_vel = self.calculate_velocity_correlation_vs_distance_velocity(bins_r, bins_v, cutoff)   
-        behavior_stats = self.calculate_behavior_statistics(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+        behavior_stats = self.calculate_behavior_statistics_cells(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
         
         return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel,behavior_stats
     
@@ -105,16 +105,23 @@ class StatisticCalculator():
     
     def calculate_distance_distribution(self):
  
-        bins = np.arange(0,np.nanmax(self.Data_array),10)
+        bins = np.arange(0,488,10)
         
         def P0(x, data_full):
-            a = -2 * np.nanmax(self.Data_array)**(-2)
-            b = 2 / np.nanmax(self.Data_array)
+            a = -2 * 488**(-2)
+            b = 2 / 488
             return a * x + b
         
-        distances = self.Pairwise_distances_array.flatten()
-        distances = distances[distances!= 0]
-        
+        distances = []
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
+                for i in range(self.max_number_of_cells):
+                    for j in range(i+1, self.max_number_of_cells):
+
+                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                        distances.append(dist)
+                        
+        distances = np.array(distances)
         hist, bin_edges = np.histogram(distances, bins=bins, density=True)
         bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
         hist_sems = np.sqrt(hist) / np.sqrt(len(distances))
@@ -286,9 +293,80 @@ class StatisticCalculator():
         Collective_behavior[2] = n_slide/n_cluster_list
         Collective_behavior[3] = n_quies/n_cluster_list
         
-        self.behavior_stats = [Collective_behavior, n_cluster_list, N_clusters, np.array([0.05,0.05,0.05,0.05])]
+        self.behavior_stats = [Collective_behavior, n_cluster_list, N_clusters, np.array([0.05,0.05,0.05,0.05])] #these errors will be overwritten by the bootstrapped errors
         
         return self.behavior_stats
+    
+    
+    def calculate_behavior_statistics_cells(self, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel):
+        
+        n_flock = 0
+        n_creep = 0
+        n_slide = 0
+        n_quies = 0
+        n_cell = 0
+        
+        N_clusters = np.zeros((self.Data_array.shape[0],self.Data_array.shape[1]))
+        
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
+
+                pos = self.Data_array[exp,t,:,0]
+                vel = self.Velocity_array[exp,t,:,0]
+
+                index_clean = np.where(np.isnan(pos) == False)[0]
+                clean_positions = pos[index_clean]
+
+                if len(clean_positions) > 0:
+                    
+                    n_cell += len(clean_positions)
+                    clustering = DBSCAN(eps=thresh_distance, min_samples=n_cluster_thresh).fit(clean_positions.reshape(-1,1))
+                    n_cluster = 0
+                    
+                    for cluster_id in np.arange(0,max(list(set(clustering.labels_)))+1):
+
+                        cells_in_cluster = np.where(clustering.labels_ == cluster_id)[0]
+                        ind = np.where(np.in1d(pos, clean_positions[cells_in_cluster]))[0]
+
+                        if len(cells_in_cluster) >= n_cluster_thresh:
+                            
+                            n_cluster += 1
+                            Local_order = []
+                            Local_rms = []
+
+                            for delt in np.arange(t-dT,t+dT+1):
+                                try:
+                                    vel = self.Velocity_array[exp,delt,:,0][ind]
+                                    Local_order.append(np.abs(np.nanmean(vel/np.abs(vel))))
+                                    Local_rms.append(np.sqrt(np.nanmean(vel**2)))
+                                except IndexError:
+                                    continue
+
+                            Local_order = np.nanmean(np.array(Local_order))
+                            Local_rms = np.nanmean(np.array(Local_rms))
+
+                            if Local_order > thresh_flocking and Local_rms > thresh_vel:
+                                n_flock += len(ind)
+                            elif Local_order > thresh_flocking and Local_rms < thresh_vel:
+                                n_creep += len(ind)
+                            elif Local_order < thresh_flocking and Local_rms > thresh_vel:
+                                n_slide += len(ind)
+                            elif Local_order < thresh_flocking and Local_rms < thresh_vel:
+                                n_quies += len(ind)
+                                
+                    N_clusters[exp,t] = n_cluster
+                    
+        Collective_behavior = np.zeros(5)
+        Collective_behavior[0] = n_flock/n_cell
+        Collective_behavior[1] = n_creep/n_cell
+        Collective_behavior[2] = n_slide/n_cell
+        Collective_behavior[3] = n_quies/n_cell
+        Collective_behavior[4] = 1-np.sum(Collective_behavior[:4])
+        
+        self.behavior_stats = [Collective_behavior, n_cell, N_clusters, np.array([0.05,0.05,0.05,0.05, 0.05])] #these errors will be overwritten by the bootstrapped errors
+        
+        return self.behavior_stats
+    
     
     
 def compute_phase_space_coverage_2D(Positions, Velocities, x, y):

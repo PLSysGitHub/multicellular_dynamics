@@ -217,16 +217,16 @@ class Plotter:
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation, self.cell_type, self.cell_color)
         self.plot_distance_distribution(ax7, self.distance_distribution, self.cell_type, self.cell_color)
         self.plot_sliding_statistics(ax8, self.sliding_statistics, self.cell_type, self.cell_color, x = 0.5)
-        self.plot_behavior_statistics(ax9, self.behavior_stats, self.cell_type, self.cell_color, dx = -0.25)
+        self.plot_behavior_statistics(ax9, self.behavior_stats, self.cell_type, self.cell_color, dx = -0.17)
         
         self.plot_data_trajectories([ax1b1, ax1b2, ax1b3], self.time_sim_oversampled, self.Data_array_sim_no, self.cell_type, self.model_colors[15])
         
-        self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_no, self.cell_type, self.model_colors[15])
+        #self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_no, self.cell_type, self.model_colors[15])
         #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_no, self.cell_type, self.model_colors[15], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_no, self.cell_type, self.model_colors[15])
-        self.plot_distance_distribution(ax7, self.distance_distribution_sim_no, self.cell_type, self.model_colors[15])
-        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_no, self.cell_type, self.model_colors[15], x = 1.5)
-        self.plot_behavior_statistics(ax9, self.behavior_stats_sim_no, self.cell_type, self.model_colors[15], dx = 0.30)
+        #self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_no, self.cell_type, self.model_colors[15])
+        #self.plot_distance_distribution(ax7, self.distance_distribution_sim_no, self.cell_type, self.model_colors[15])
+        #self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_no, self.cell_type, self.model_colors[15], x = 1.5)
+        #self.plot_behavior_statistics(ax9, self.behavior_stats_sim_no, self.cell_type, self.model_colors[15], dx = 0.30)
         
         self.plot_data_trajectories([ax1c1, ax1c2, ax1c3], self.time_sim_oversampled, self.Data_array_sim_mem, self.cell_type, self.model_colors[85])
         
@@ -234,8 +234,8 @@ class Plotter:
         #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_mem, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_mem, self.cell_type, self.model_colors[85])
         self.plot_distance_distribution(ax7, self.distance_distribution_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_mem, self.cell_type, self.model_colors[85], x = 2.5)
-        self.plot_behavior_statistics(ax9, self.behavior_stats_sim_mem, self.cell_type, self.model_colors[85], dx = 0.25)
+        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_mem, self.cell_type, self.model_colors[85], x = 1.5)
+        self.plot_behavior_statistics(ax9, self.behavior_stats_sim_mem, self.cell_type, self.model_colors[85], dx = 0.17)
         
         ax2.set_ylabel(r"$f_{i}(v)$", fontsize=14)
         ax2.set_xlabel(r"$v$", fontsize=14)
@@ -427,7 +427,7 @@ class Plotter:
         ax.set_xlabel('$v$', fontsize=16)
         ax.set_ylabel('$P(v)$', fontsize=16)
         ax.set_xlim(0, 100)
-
+        ax.set_ylim(0, 0.05)
         
     def plot_auto_correlation(self, ax, autocorrelation_results, cell_type, color, 
                           ylabel='$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), 
@@ -456,7 +456,7 @@ class Plotter:
 
     def plot_velocity_correlation_vs_distance(self, ax, velocity_corr_results, cell_type, color):
     
-        ax.hlines(0, 0, self.x_lim, lw=1, color="grey")
+        ax.hlines(0, 0, self.x_lim, lw=2, color="white", zorder = 1)
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)
@@ -464,8 +464,8 @@ class Plotter:
         ax.tick_params(labelsize=14, length=6, width=1.5)
     
         bins, bin_means, bin_sems = velocity_corr_results
-        ax.plot(bins, bin_means, label=cell_type, lw=4, color=color)
-        ax.fill_between(bins, bin_means - bin_sems, bin_means + bin_sems, color=color, alpha=0.3)
+        ax.plot(bins, bin_means, label=cell_type, lw=4, color=color, zorder = 2)
+        ax.fill_between(bins, bin_means - bin_sems, bin_means + bin_sems, color=color, alpha=0.3, zorder = 2)
     
         ax.set_xlabel(r'$\Delta x$', fontsize=16)
         ax.set_ylabel(r'$\langle v_{i} v_{j} \rangle$', fontsize=16)
@@ -480,14 +480,14 @@ class Plotter:
         ax.tick_params(labelsize=14, length=6, width=1.5)
     
         bin_centers, hist, hist_sems = distance_distribution
-        ax.hlines(1,0,self.x_lim, color = 'k', lw = 2, linestyle = '--')
-        ax.plot(bin_centers, hist, label=cell_type, lw=4, color=color)
-        ax.fill_between(bin_centers, hist - hist_sems, hist + hist_sems, color=color, alpha=0.3)
+        ax.hlines(1,0,self.x_lim, color = 'white', lw = 2, linestyle = '--', zorder = 1)
+        ax.plot(bin_centers, hist, label=cell_type, lw=4, color=color, zorder = 2)
+        ax.fill_between(bin_centers, hist - hist_sems, hist + hist_sems, color=color, alpha=0.3, zorder = 2)
     
         ax.set_xlabel(r'$\Delta x$', fontsize=16)
         ax.set_ylabel(r'$g(\Delta x)$', fontsize=16)
         ax.set_xlim(0, self.x_lim)
-        ax.set_ylim(0,1.5)
+        ax.set_ylim(0,1.6)
         ax.set_yticks([0,0.5,1,1.5])
 
     def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x):
@@ -495,7 +495,7 @@ class Plotter:
         sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
         bar = ax.bar(x, sliding_frequency, color=color)
         #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
-        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
+        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
         
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
@@ -503,31 +503,65 @@ class Plotter:
         ax.spines['right'].set_linewidth(1.5)
         ax.tick_params(labelsize=14, length=6, width=1.5, bottom = False, labelbottom = False)
         ax.set_ylabel('Sliding Frequency', fontsize=16)
-        ax.set_ylim(0, 1.1)
+        ax.set_ylim(0, 1)
         ax.set(xticklabels=[])
+        ax.set_yticks([0,1])
         
     def plot_behavior_statistics(self, ax, behavior_stats, cell_type, color, dx):
         
-        colors = ['dodgerblue', 'lightblue', 'tomato', 'lemonchiffon']
-        x_pos = np.array([1,2,3,4])
+        colors = ['dodgerblue', 'tomato']
+        x_pos = np.array([1,2])
         
-        for i,x in enumerate(x_pos):
-            if i in [0,2]:
-                ax.bar(x+dx, behavior_stats[0][i], color = color, width = 0.3)
-                ax.errorbar(x+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'k')
+        i = 0
+        ax.bar(1+dx, behavior_stats[0][i], color = color, width = 0.3)
+        ax.errorbar(1+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+        i = 2
+        ax.bar(2+dx, behavior_stats[0][i], color = color, width = 0.3)
+        ax.errorbar(2+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
             
-        ax.set_xlim(0.5,4.5)
+        ax.set_xlim(0.5,2.5)
         ax.hlines(0,-10,10, lw = 1.5, color = 'white')
         ax.set_ylabel('percentage', fontsize = 16)
         ax.tick_params(labelsize=14, length=6, width=1.5)
         ax.set_xticks(x_pos)
-        ax.set_xticklabels(['flock', 'creep', 'gas', 'stall'])
+        ax.set_xticklabels(['flock', 'gas'])
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)
         ax.spines['right'].set_linewidth(1.5)
-        plt.xticks(rotation=20)
+        #plt.xticks(rotation=20)
+        ax.set_ylim(0, 1)
+        ax.set_yticks([0,1])
         
+    def plot_behavior_statistics_cells(self, ax, behavior_stats, cell_type, color, dx):
+        
+        colors = ['dodgerblue', 'tomato']
+        x_pos = np.array([1,2,3])
+        
+        i = 0
+        ax.bar(1+dx, behavior_stats[0][i], color = color, width = 0.3)
+        ax.errorbar(1+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+        i = 2
+        ax.bar(2+dx, behavior_stats[0][i], color = color, width = 0.3)
+        ax.errorbar(2+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+        i = 4
+        ax.bar(3+dx, behavior_stats[0][i], color = color, width = 0.3)
+        ax.errorbar(3+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+         
+        
+        ax.set_xlim(0.5,3.5)
+        ax.hlines(0,-10,10, lw = 1.5, color = 'white')
+        ax.set_ylabel('percentage', fontsize = 16)
+        ax.tick_params(labelsize=14, length=6, width=1.5)
+        ax.set_xticks(x_pos)
+        ax.set_xticklabels(['flock', 'gas', 'none'])
+        ax.spines['top'].set_linewidth(1.5)
+        ax.spines['bottom'].set_linewidth(1.5)
+        ax.spines['left'].set_linewidth(1.5)
+        ax.spines['right'].set_linewidth(1.5)
+        #plt.xticks(rotation=20)
+        ax.set_ylim(0, 1)
+        ax.set_yticks([0,1])
             
 
     def plot_data_trajectories(self, ax_list, time, Data_full, cell_type, color):

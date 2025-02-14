@@ -112,10 +112,10 @@ class Evaluate:
         r2_dic['Velocity Correlation Velocity'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask], sample_weight = total_error[mask])
         
         # Distance Distribution
-        y_true = stat1.distance_distribution[1]
-        y_pred = stat2.distance_distribution[1]
-        error_true = stat1.distance_distribution[2]
-        error_pred = stat2.distance_distribution[2]
+        y_true = stat1.distance_distribution[1][:15]
+        y_pred = stat2.distance_distribution[1][:15]
+        error_true = stat1.distance_distribution[2][:15]
+        error_pred = stat2.distance_distribution[2][:15]
         
         total_error = np.sqrt(error_true**2 + error_pred**2)
         mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
@@ -139,12 +139,12 @@ class Evaluate:
         r2_dic['Sliding Frequency'] = 1-((y_true-y_pred)**2)/total_error
         
         # Behavior Stats
-        y_true = stat1.behavior_stats[0]
-        y_pred = stat2.behavior_stats[0]
-        error_true = stat1.behavior_stats[3]
-        error_pred = stat2.behavior_stats[3]
+        y_true = stat1.behavior_stats[0][0]
+        y_pred = stat2.behavior_stats[0][0]
+        error_true = stat1.behavior_stats[3][0]
+        error_pred = stat2.behavior_stats[3][0]
         total_error = np.sqrt(error_true**2 + error_pred**2)
-        r2_dic['Behavior Statistics'] = sklearn.metrics.r2_score(y_true, y_pred, sample_weight = total_error)
+        r2_dic['Behavior Statistics'] = 1-((y_true-y_pred)**2)/total_error
 
         return r2_dic
     
