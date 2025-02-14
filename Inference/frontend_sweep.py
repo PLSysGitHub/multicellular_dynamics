@@ -1,5 +1,6 @@
 import os
 import sys
+from pathlib import Path
 
 base_path_bram = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics2/" #change this path. DO NOT put your working directory inside the git repository
 base_path_tom = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/"
@@ -11,6 +12,9 @@ path_to_rep =  base_path + 'multicellular_dynamics/Inference'
 sys.path.append(path_to_rep)
 path_to_ULI = base_path + 'multicellular_dynamics/Inference/SIFI_markov_memory_v0.3.1/'
 sys.path.append(path_to_ULI)
+
+import warnings
+warnings.filterwarnings('ignore')
 
 import numpy as np
 import dill as pickle
@@ -29,8 +33,29 @@ import warnings
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 from pathos.multiprocessing import Pool
+import glob
+import logging
 
+def configure_logging(name):
+    logger = logging.getLogger()
+    if logger.hasHandlers():
+        logger.handlers.clear()
+    logger.setLevel(logging.INFO)
+    log_filename = f"log/process_{name}.log"
+    log_file = Path(log_filename)
+    if log_file.is_file():
+        os.remove(log_filename)
+    
+    handler = logging.FileHandler(log_filename)
+    formatter = logging.Formatter('%(asctime)s [Process %(processName)s] %(levelname)s: %(message)s')
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
+    
+     
 inference_ID = 'basis_reduction_complete_short_range_behavior'
+
+configure_logging(inference_ID)
+logger = logging.getLogger()
 
 experimental_stats_directory = 'inference_results/experimental_statistics'
 mkdir(experimental_stats_directory)
@@ -87,7 +112,7 @@ all_kernel_functions = [kernel_function_poly_dx, kernel_function_poly_v, kernel_
    
 def partial_inference_simulation(iteration):
         
-    iteration, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate = tasks[iteration]
+    iteration, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, memory = tasks[iteration]
     
     data_path = f"experimental_data/lanes_{cell_type}/Data_full.npy"
     Data_full_exp = np.load(data_path)
@@ -132,14 +157,14 @@ def partial_inference_simulation(iteration):
     }
    
     # Inference of dynamics
-    Inference = InferencePerformer(Data_exp, basis, single_cell_order, dim, bootstrapped = True)
+    Inference = InferencePerformer(Data_exp, basis, single_cell_order, dim, bootstrapped = True, memory = memory)
     
     # Inference of dynamics
     Inference.perform_inference()
     coef_kernel2, coef_kernel1, boundary_coef, single_cell_coef = Inference.coef_kernel2, Inference.coef_kernel1, Inference.boundary_coef, Inference.single_cell_coef
-    coef_kernel2_mem, coef_kernel1_mem, boundary_coef_mem, single_cell_coef_mem = Inference.coef_kernel2_mem, Inference.coef_kernel1_mem, Inference.boundary_coef_mem, Inference.single_cell_coef_mem
-    all_inference_results_no = [Inference.partial_information_no, coef_kernel2, coef_kernel1, boundary_coef, single_cell_coef]    
-    all_inference_results_mem = [Inference.partial_information_mem, coef_kernel2_mem, coef_kernel1_mem, boundary_coef_mem, single_cell_coef_mem]
+ 
+    all_inference_results = [Inference.partial_information, coef_kernel2, coef_kernel1, boundary_coef, single_cell_coef]    
+
     Inference_results = Inference.inference_results
     
     f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'wb')
@@ -150,48 +175,32 @@ def partial_inference_simulation(iteration):
     pickle.dump(basis, f)
     f.close()
     
-    f = open(inferred_model_directory_bootstrapp + '/' + identifyer +f"_no_{iteration}.pickle",'wb')
-    pickle.dump(all_inference_results_no, f)
+    f = open(inferred_model_directory_bootstrapp + '/' + identifyer +f"_{iteration}.pickle",'wb')
+    pickle.dump(all_inference_results, f)
     f.close()
     
-    f = open(inferred_model_directory_bootstrapp + '/' + identifyer +f"_mem_{iteration}.pickle",'wb')
-    pickle.dump(all_inference_results_mem, f)
-    f.close()
     
     if mode_simulate:
     
         # Simulation of inferred dynamics
-        Data_array_sim_no, Data_array_sim_mem, time_sim, time_sim_oversampled = Inference.perform_simulations(N_particles, oversample, repeats, factor_divide, rate)
-        Data_array_sim_no_oversampled = Data_array_sim_no[:,::oversample]*factor_divide
-        Data_array_sim_mem_oversampled = Data_array_sim_mem[:,::oversample]*factor_divide
+        Data_array_sim, time_sim, time_sim_oversampled = Inference.perform_simulations(N_particles, oversample, repeats, factor_divide, rate)
+        Data_array_sim_oversampled = Data_array_sim[:,::oversample]*factor_divide
         
-        Data_sim_no = Multicellular_data(Data_array_sim_no_oversampled, Inference.dt_sim*oversample, tau_inf, factor, factor_divide)
-        Data_sim_mem = Multicellular_data(Data_array_sim_mem_oversampled, Inference.dt_sim*oversample, tau_inf, factor, factor_divide)
+        Data_sim = Multicellular_data(Data_array_sim_oversampled, Inference.dt_sim*oversample, tau_inf, factor, factor_divide)
         
         # Calculation of predicted statistics
         cutoff = v0
         
-        Simulation_statistics_no = StatisticCalculator(Data_sim_no, True, False, N_boot)
-        autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,velocity_correlation_vel_sim_no,behavior_stats_sim_no = Simulation_statistics_no.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
-        
-        Simulation_statistics_mem = StatisticCalculator(Data_sim_mem, True, False, N_boot)
-        autocorrelation_results_sim_mem,velocity_correlation_sim_mem,distance_distribution_sim_mem,velocity_pdf_sim_mem,sliding_statistics_sim_mem,velocity_correlation_vel_sim_mem,behavior_stats_sim_mem = Simulation_statistics_mem.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+        Simulation_statistics = StatisticCalculator(Data_sim, True, False, N_boot)
+        autocorrelation_results_sim,velocity_correlation_sim,distance_distribution_sim,velocity_pdf_sim,sliding_statistics_sim,behavior_stats_sim = Simulation_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
         
         #save simulated statistics
-        f = open(predicted_statistics_directory_bootstrapp + '/Stats_inferred_no_'+identifyer+f'_{iteration}.pickle','wb')
-        pickle.dump([autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,velocity_correlation_vel_sim_no,behavior_stats_sim_no], f)
+        f = open(predicted_statistics_directory_bootstrapp + '/Stats_inferred_'+identifyer+f'_{iteration}.pickle','wb')
+        pickle.dump([autocorrelation_results_sim,velocity_correlation_sim,distance_distribution_sim,velocity_pdf_sim,sliding_statistics_sim,behavior_stats_sim], f)
         f.close()
         
-        f = open(predicted_statistics_directory_bootstrapp + '/Stats_inferred_mem_'+identifyer+f'_{iteration}.pickle','wb')
-        pickle.dump([autocorrelation_results_sim_mem,velocity_correlation_sim_mem,distance_distribution_sim_mem,velocity_pdf_sim_mem,sliding_statistics_sim_mem,velocity_correlation_vel_sim_mem,behavior_stats_sim_mem], f)
-        f.close()
-        
-        f = open(predicted_trajectories_directory + '/Trajectories_inferred_no_' + identifyer +".pickle",'wb')
-        pickle.dump(Data_array_sim_no_oversampled, f)
-        f.close()
-        
-        f = open(predicted_trajectories_directory + '/Trajectories_inferred_mem_' + identifyer +".pickle",'wb')
-        pickle.dump(Data_array_sim_mem_oversampled, f)
+        f = open(predicted_trajectories_directory + '/Trajectories_inferred_' + identifyer +".pickle",'wb')
+        pickle.dump(Data_array_sim_oversampled, f)
         f.close()
         
 
@@ -207,10 +216,10 @@ def compute_experimental_statistics(i):
     cutoff = v0
      
     Experimental_statistics = StatisticCalculator(Data_exp, True, True, N_boot)
-    autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel, behavior_stats = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+    autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics, behavior_stats = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
     
     f = open(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}_{iteration}.pickle','wb')
-    pickle.dump([autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel, behavior_stats], f)
+    pickle.dump([autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics, behavior_stats], f)
     f.close()
 
 
@@ -249,24 +258,19 @@ def compute_kernels(force_type, all_terms, all_kernel_functions):
 
 
 def load_data(path, N_boot):
-    data_mem = []
-    data_no = []
+    
+    data = []
+
     for iteration in range(N_boot):
         
-        f = open(path+f"_no_{iteration}.pickle",'rb')
-        all_inference_results_no = pickle.load(f)
+        f = open(path+f"_{iteration}.pickle",'rb')
+        all_inference_results = pickle.load(f)
         f.close()
-        data_no.append(all_inference_results_no)
+        data.append(all_inference_results)
         
-        f = open(path+f"_mem_{iteration}.pickle",'rb')
-        all_inference_results_mem = pickle.load(f)
-        f.close()
-        data_mem.append(all_inference_results_mem)
+        os.remove(path+f"_{iteration}.pickle")
         
-        os.remove(path+f"_no_{iteration}.pickle")
-        os.remove(path+f"_mem_{iteration}.pickle")
-        
-    return data_mem, data_no
+    return data
 
 
 def load_statistics(path, N_boot):
@@ -276,13 +280,12 @@ def load_statistics(path, N_boot):
     all_distance_distribution = []
     all_velocity_pdf = []
     all_sliding_statistics = []
-    all_velocity_correlation_vel = []
     all_behavior_stats = []
     
     for iteration in range(N_boot):
         
         f = open(path + f'_{iteration}.pickle','rb')
-        [autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel, behavior_stats] = pickle.load(f)
+        [autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics, behavior_stats] = pickle.load(f)
         f.close()
         
         all_autocorrelation_results.append(autocorrelation_results[1])
@@ -290,7 +293,6 @@ def load_statistics(path, N_boot):
         all_distance_distribution.append(distance_distribution[1])
         all_velocity_pdf.append(velocity_pdf[1])
         all_sliding_statistics.append(sliding_statistics[0])
-        all_velocity_correlation_vel.append(velocity_correlation_vel[2])
         all_behavior_stats.append(behavior_stats[0])
         
         os.remove(path + f'_{iteration}.pickle')
@@ -300,17 +302,17 @@ def load_statistics(path, N_boot):
     all_distance_distribution = np.stack(all_distance_distribution)
     all_velocity_pdf = np.stack(all_velocity_pdf)
     all_sliding_statistics = np.stack(all_sliding_statistics)
-    all_velocity_correlation_vel = np.stack(all_velocity_correlation_vel)
     all_behavior_stats = np.stack(all_behavior_stats)
     
-    return all_autocorrelation_results, all_velocity_correlation, all_distance_distribution, all_velocity_pdf, all_sliding_statistics, all_velocity_correlation_vel, all_behavior_stats
+    return all_autocorrelation_results, all_velocity_correlation, all_distance_distribution, all_velocity_pdf, all_sliding_statistics, all_behavior_stats
 
 
 
 single_cell_order = 1
-cell_types = ["MCF10A", 'MDA-MB-231']     
+cell_types = ["MCF10A", "MDA-MB-231"]        
 dim = 1
 factor_divide = 500
+memory = True
 
 oversample = 30
 repeats = 30
@@ -323,142 +325,35 @@ n_percentiles = len(percentiles)
 decay = 5
 
 all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly"]
-#all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(dx,dv)_poly", "g(vij,vi)_poly"]
 n_forces = len(all_force_types)
 
 all_orders = np.array([1,3])
 
-N_exps = np.array([1,2,3,4])
+N_exps = np.array([1,2,3,4,5])
 exponentials = {1: np.array([15])/factor_divide,
-                2: np.array([15,25])/factor_divide,
+                2: np.array([10,25])/factor_divide,
                 3: np.array([5,15,25])/factor_divide,
                 4: np.array([5,15,25,35])/factor_divide,
                 5: np.array([5,15,25,35,45])/factor_divide,
-                6: np.array([5,15,25,45,55,65])/factor_divide}
+                6: np.array([5,15,25,35,45,55])/factor_divide}
 
 bins_v = np.arange(0, 110, 10)
 bins_v2 = np.arange(0, 110, 5)
-bins_r = np.arange(0,200,12)
+bins_r = np.arange(0,240,12)
 
-thresh_distance = 40
-n_cluster_thresh = 5
+thresh_distance = 60
+n_cluster_thresh = 3
 thresh_flocking = 0.5
 thresh_vel = 0
 dT = 5
-
-
-#############################################################################################################################################################################
-#                                                                 Reduce the basis to a final inferrable basis
-#############################################################################################################################################################################
-
-for k,order in enumerate(all_orders):
-    for i,cell_type in enumerate(cell_types):
-        for j,force_type in enumerate(all_force_types):
-            for l,percentile in enumerate(percentiles):
-                for N_exp in enumerate(N_exps):
-                
-                    if cell_type == "MCF10A":
-                        tau_inf = 0.5
-                        factor = 2.5
-                        N_particles = 4
-                        rate = 0.015
-                    elif cell_type == "MDA-MB-231":
-                        tau_inf = 1
-                        factor = 1.25
-                        N_particles = 3
-                        rate = 0.015
-                    elif cell_type == "HT1080":
-                        tau_inf = 0.5
-                        factor = 0
-                    
-                    r0s = exponentials[N_exp]
-                    
-                    if force_type == "g(dx,vij,vj)_poly":
-                        all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
-                    elif force_type == "g(dx,vij,vi)_poly":
-                        all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
-                    elif force_type == "g(vij,vj)_poly":
-                        all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
-                    elif force_type == "g(vij,vi)_poly":
-                        all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
-                    elif force_type == "g(dx,vj)_poly":
-                        all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
-                    elif force_type == "g(dx,vi)_poly":
-                        all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
-                    elif force_type == "g(dx,dv)_poly":
-                        all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
-                    elif force_type == "g(dv)_poly":
-                        all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
-                    elif force_type == "g(vi)_poly":
-                        all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
-                    elif force_type == "g(vj)_poly":
-                        all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
-                    elif force_type == "g(dx)_poly":
-                        all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2)) and i in (0,1)]
-                                        
-                    all_terms_reduced = all_terms_start
-                    
-                    converged = False
-                    count = 0
-                    
-                    while converged == False:
-                        
-                        print(f"Inferring for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, {percentile}, {count}")
-                        
-                        kernels_2 = compute_kernels(force_type, all_terms_reduced, all_kernel_functions)
-                        identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'
-                        mode_simulate = False
-                        tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, 
-                                  bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate) for i in range(N_boot)]
-    
-                        with Pool(processes=N_boot) as p:
-                            p.map(partial_inference_simulation, np.arange(N_boot))
-                            
-                        # Load data                    
-                        data_mem, data_no = load_data(inferred_model_directory_bootstrapp + '/' + identifyer, N_boot)
-                        
-                        # Average the bootstrapped results                       
-                        mem_id = 'mem'
-                        data = data_mem
-                        average_coefficients = np.nanmean(np.array([data[i][1] for i in range(N_boot)]), axis = 0)
-                        error_coefficients = np.nanstd(np.array([data[i][1] for i in range(N_boot)]), axis = 0) 
-                        signal_to_noise_coefficients = np.abs(average_coefficients)/error_coefficients
-                        average_information = np.nanmean(np.array([data[i][0] for i in range(N_boot)]), axis = 0)
-                        error_information = np.nanstd(np.array([data[i][0] for i in range(N_boot)]), axis = 0) 
-                        average_boundary = np.nanmean(np.array([data[i][3] for i in range(N_boot)]), axis = 0)
-                        average_single_cell = np.nanmean(np.array([data[i][4] for i in range(N_boot)]), axis = 0)
-                        
-                        # Save all bootstrapped results
-                        #f = open(inferred_model_directory + '/reduced_inference_results_' + identifyer+f"_{mem_id}"+".pickle",'wb')
-                        #pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,len(kernels_2)], f)
-                        #f.close()
-                                            
-                        if np.min(signal_to_noise_coefficients)<3:
-                            min_index = np.argmin(signal_to_noise_coefficients)
-                            removed_term = all_terms_reduced.pop(min_index)
-                            print(rf"Not converged yet, removed the term {str(removed_term)} with uncertainty of {signal_to_noise_coefficients[min_index]} sigma")
-                            count += 1
-                                            
-                        else: 
-                            converged = True
-                            print("All the coefficients can be significantly inferred!")
-                            
-                            f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'wb')
-                            pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,len(kernels_2)], f)
-                            f.close()
-                                                                        
-           
-#############################################################################################################################################################################
-#                                                       predict dynamics of final reduced model
-#############################################################################################################################################################################
-
 
 mode_calculate_experimental_statistics = True
 mode_resimulate = True
 mode_evaluate = True
 mode_plotting = True
+mode_infer = True
 
-print('All candidate models have been reduced to a final set of basis functions. Starting the evaluation of the model now ...')
+#print('All candidate models have been reduced to a final set of basis functions. Starting the evaluation of the model now ...')
 
 for i,cell_type in enumerate(cell_types):
     for l,percentile in enumerate(percentiles):
@@ -491,20 +386,21 @@ for i,cell_type in enumerate(cell_types):
         
         if mode_calculate_experimental_statistics:
             
+            logging.info(f"Now calculating experimental statistics for {cell_type} and {percentile}th percentile!")
+            
             tasks_exp_stat = [(iteration, cell_type, percentile, tau_inf, factor, factor_divide) for iteration in range(N_boot)]
             
             with Pool(processes=N_boot) as p:
                 p.map(compute_experimental_statistics, np.arange(N_boot))
             
-            autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel,behavior_stats = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
-            all_autocorrelation_results, all_velocity_correlation, all_distance_distribution, all_velocity_pdf, all_sliding_statistics, all_velocity_correlation_vel, all_behavior_stats = load_statistics(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}', N_boot)
+            autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+            all_autocorrelation_results, all_velocity_correlation, all_distance_distribution, all_velocity_pdf, all_sliding_statistics, all_behavior_stats = load_statistics(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}', N_boot)
     
             autocorrelation_results_bootstrapped = [autocorrelation_results[0], np.nanmean(all_autocorrelation_results, axis = 0), np.nanstd(all_autocorrelation_results, axis = 0)]
             velocity_correlation_bootstrapped = [velocity_correlation[0], np.nanmean(all_velocity_correlation, axis = 0), np.nanstd(all_velocity_correlation, axis = 0)]
             distance_distribution_bootstrapped = [distance_distribution[0], np.nanmean(all_distance_distribution, axis = 0), np.nanstd(all_distance_distribution, axis = 0)]
             velocity_pdf_bootstrapped = [velocity_pdf[0], np.nanmean(all_velocity_pdf, axis = 0), np.nanstd(all_velocity_pdf, axis = 0)]
             sliding_statistics_bootstrapped = [np.nanmean(all_sliding_statistics, axis = 0), sliding_statistics[1], sliding_statistics[2], sliding_statistics[3], np.nanstd(all_sliding_statistics, axis = 0)]
-            velocity_correlation_vel_bootstrapped = [velocity_correlation_vel[0], velocity_correlation_vel[1], np.nanmean(all_velocity_correlation_vel, axis = 0), np.nanstd(all_velocity_correlation_vel, axis = 0)]
             behavior_stats_bootstrapped = [np.nanmean(all_behavior_stats, axis = 0), behavior_stats[1], behavior_stats[2], np.nanstd(all_behavior_stats, axis = 0)]
             
             Experimental_statistics.autocorrelation_results = autocorrelation_results_bootstrapped
@@ -512,17 +408,18 @@ for i,cell_type in enumerate(cell_types):
             Experimental_statistics.distance_distribution = distance_distribution_bootstrapped
             Experimental_statistics.velocity_pdf = velocity_pdf_bootstrapped
             Experimental_statistics.sliding_statistics = sliding_statistics_bootstrapped
-            Experimental_statistics.velocity_correlation_velocity = velocity_correlation_vel_bootstrapped
             Experimental_statistics.behavior_stats = behavior_stats_bootstrapped
             
             f = open(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}_bootstrapped.pickle','wb')
-            pickle.dump([autocorrelation_results_bootstrapped,velocity_correlation_bootstrapped,distance_distribution_bootstrapped,velocity_pdf_bootstrapped,sliding_statistics_bootstrapped,velocity_correlation_vel_bootstrapped,behavior_stats_bootstrapped], f)
+            pickle.dump([autocorrelation_results_bootstrapped,velocity_correlation_bootstrapped,distance_distribution_bootstrapped,velocity_pdf_bootstrapped,sliding_statistics_bootstrapped,behavior_stats_bootstrapped], f)
             f.close()
             
         else:
             
+            logging.info(f"Now loading experimental statistics for {cell_type} and {percentile}th percentile!")
+            
             f = open(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}_bootstrapped.pickle','rb')
-            autocorrelation_results_bootstrapped,velocity_correlation_bootstrapped,distance_distribution_bootstrapped,velocity_pdf_bootstrapped,sliding_statistics_bootstrapped,velocity_correlation_vel_bootstrapped,behavior_stats_bootstrapped = pickle.load(f)
+            autocorrelation_results_bootstrapped,velocity_correlation_bootstrapped,distance_distribution_bootstrapped,velocity_pdf_bootstrapped,sliding_statistics_bootstrapped,behavior_stats_bootstrapped = pickle.load(f)
             f.close()
             
             Experimental_statistics.autocorrelation_results = autocorrelation_results_bootstrapped
@@ -530,158 +427,198 @@ for i,cell_type in enumerate(cell_types):
             Experimental_statistics.distance_distribution = distance_distribution_bootstrapped
             Experimental_statistics.velocity_pdf = velocity_pdf_bootstrapped
             Experimental_statistics.sliding_statistics = sliding_statistics_bootstrapped
-            Experimental_statistics.velocity_correlation_velocity = velocity_correlation_vel_bootstrapped
             Experimental_statistics.behavior_stats = behavior_stats_bootstrapped
                         
         
         for k,order in enumerate(all_orders):
             for j,force_type in enumerate(all_force_types):
-                for N_exp in enumerate(N_exps):
-                
-                
+                for N_exp in N_exps:
+                    
+                    if mode_infer:
+                        
+                        r0s = exponentials[N_exp]
+                    
+                        if force_type == "g(dx,vij,vj)_poly":
+                            all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+                        elif force_type == "g(dx,vij,vi)_poly":
+                            all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+                        elif force_type == "g(vij,vj)_poly":
+                            all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
+                        elif force_type == "g(vij,vi)_poly":
+                            all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
+                        elif force_type == "g(dx,vj)_poly":
+                            all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+                        elif force_type == "g(dx,vi)_poly":
+                            all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+                        elif force_type == "g(dx,dv)_poly":
+                            all_terms_start = [[(i,k),r0] for i in range(order+1) for k in range(order+1) for r0 in r0s if (i+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+                        elif force_type == "g(dv)_poly":
+                            all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
+                        elif force_type == "g(vi)_poly":
+                            all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
+                        elif force_type == "g(vj)_poly":
+                            all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2))]
+                        elif force_type == "g(dx)_poly":
+                            all_terms_start = [[(i,),r0] for i in range(order+1) for r0 in r0s if i in list(np.arange(1,order+1,2)) and i in (0,1)]
+                                            
+                        all_terms_reduced = all_terms_start
+                        
+                        converged = False
+                        count = 0
+                        
+                        logging.info(f"Starting inference for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, and {percentile}!")
+                        
+                        while converged == False:
+                            
+                            logging.info(f"Inferring for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, {percentile}, {count}")
+                            
+                            kernels_2 = compute_kernels(force_type, all_terms_reduced, all_kernel_functions)
+                            identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'
+                            mode_simulate = False
+                            tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, 
+                                      bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, memory) for i in range(N_boot)]
+        
+                            with Pool(processes=N_boot) as p:
+                                p.map(partial_inference_simulation, np.arange(N_boot))
+                                
+                            # Load data                    
+                            data = load_data(inferred_model_directory_bootstrapp + '/' + identifyer, N_boot)
+                            
+                            # Average the bootstrapped results                       
+                            average_coefficients = np.nanmean(np.array([data[i][1] for i in range(N_boot)]), axis = 0)
+                            error_coefficients = np.nanstd(np.array([data[i][1] for i in range(N_boot)]), axis = 0) 
+                            signal_to_noise_coefficients = np.abs(average_coefficients)/error_coefficients
+                            average_information = np.nanmean(np.array([data[i][0] for i in range(N_boot)]), axis = 0)
+                            error_information = np.nanstd(np.array([data[i][0] for i in range(N_boot)]), axis = 0) 
+                            average_boundary = np.nanmean(np.array([data[i][3] for i in range(N_boot)]), axis = 0)
+                            average_single_cell = np.nanmean(np.array([data[i][4] for i in range(N_boot)]), axis = 0)
+                            
+                            if np.min(signal_to_noise_coefficients)<3:
+                                min_index = np.argmin(signal_to_noise_coefficients)
+                                removed_term = all_terms_reduced.pop(min_index)
+                                logging.info(rf"Not converged yet, removed the term {str(removed_term)} with uncertainty of {signal_to_noise_coefficients[min_index]} sigma")
+                                count += 1
+                                                
+                            else: 
+                                converged = True
+                                logging.info("All the coefficients can be significantly inferred!")
+                                
+                                Nb = len(kernels_2)
+                                f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'wb')
+                                pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,len(kernels_2)], f)
+                                f.close()
+                        
+                        
+                        f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
+                        inference_results = pickle.load(f)
+                        f.close()
+                        
+                        f = open(basis_directory + '/' + identifyer +".pickle",'rb')
+                        basis = pickle.load(f)
+                        f.close()
+                        
+                                
+                    else:
+                        
+                        logging.info(f"Loading inference for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, and {percentile}!")
+                        
+                        identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'  
+                        
+                        f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'rb')
+                        average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,Nb = pickle.load(f)
+                        f.close()
+                        
+                        kernels_2 = compute_kernels(force_type, all_terms_reduced, all_kernel_functions)
+                        
+                        f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
+                        inference_results = pickle.load(f)
+                        f.close()
+                        
+                        f = open(basis_directory + '/' + identifyer +".pickle",'rb')
+                        basis = pickle.load(f)
+                        f.close()
+                    
+                    
                     #############################################################################################################################
                     #                                         Perform inference and simulations for the final reduced model
                     #############################################################################################################################
                     
-                    identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'  
-                    
-                    f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'rb')
-                    average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,Nb = pickle.load(f)
-                    f.close()
-                    
-                    kernels_2 = compute_kernels(force_type, all_terms_reduced, all_kernel_functions)
-                    
-                    f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
-                    inference_results = pickle.load(f)
-                    f.close()
-                    
-                    f = open(basis_directory + '/' + identifyer +".pickle",'rb')
-                    basis = pickle.load(f)
-                    f.close()
-                    
                     if mode_resimulate:
+                        
+                        logging.info(f"Now starting the inference and simulation for the final model for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, and {percentile}!")
                         
                         mode_simulate = True
                         tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats,
-                                  bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate) for i in range(N_boot)]
+                                  bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, memory) for i in range(N_boot)]
         
                         with Pool(processes=N_boot) as p:
                             p.map(partial_inference_simulation, np.arange(N_boot))
                         
-                        data_mem, data_no = load_data(inferred_model_directory_bootstrapp + '/' + identifyer, N_boot)
+                        data = load_data(inferred_model_directory_bootstrapp + '/' + identifyer, N_boot)
                         
                         #############################################################################################################################
                         #                     Initiate the simulation statistics objects with simulated trajectories
                         #############################################################################################################################
           
-                        f = open(predicted_trajectories_directory + '/Trajectories_inferred_no_' + identifyer +".pickle",'rb')
-                        Data_array_sim_no_oversampled = pickle.load(f)
+                        f = open(predicted_trajectories_directory + '/Trajectories_inferred_' + identifyer +".pickle",'rb')
+                        Data_array_sim_oversampled = pickle.load(f)
                         f.close()
                         
-                        f = open(predicted_trajectories_directory + '/Trajectories_inferred_mem_' + identifyer +".pickle",'rb')
-                        Data_array_sim_mem_oversampled = pickle.load(f)
-                        f.close()
+                        Data_sim = Multicellular_data(Data_array_sim_oversampled, 1/6, tau_inf, factor, factor_divide)
                         
-                        Data_sim_no = Multicellular_data(Data_array_sim_no_oversampled, 1/6, tau_inf, factor, factor_divide)
-                        Data_sim_mem = Multicellular_data(Data_array_sim_mem_oversampled, 1/6, tau_inf, factor, factor_divide)
-                        
-                        Simulation_statistics_no = StatisticCalculator(Data_sim_no, True, False, N_boot)
-                        autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,velocity_correlation_vel_sim_no,behavior_stats_sim_no = Simulation_statistics_no.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
-                        
-                        Simulation_statistics_mem = StatisticCalculator(Data_sim_mem, True, False, N_boot)
-                        autocorrelation_results_sim_mem,velocity_correlation_sim_mem,distance_distribution_sim_mem,velocity_pdf_sim_mem,sliding_statistics_sim_mem,velocity_correlation_vel_sim_mem,behavior_stats_sim_mem = Simulation_statistics_mem.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+                        Simulation_statistics = StatisticCalculator(Data_sim, True, False, N_boot)
+                        autocorrelation_results_sim,velocity_correlation_sim,distance_distribution_sim,velocity_pdf_sim,sliding_statistics_sim,behavior_stats_sim = Simulation_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
                         
                         
                         #############################################################################################################################
                         #                                         Load all bootstrapped simulation results
                         #############################################################################################################################
                         
-                        all_autocorrelation_results_sim_no, all_velocity_correlation_sim_no, all_distance_distribution_sim_no, all_velocity_pdf_sim_no, all_sliding_statistics_sim_no, all_velocity_correlation_vel_sim_no, all_behavior_stats_sim_no = load_statistics(predicted_statistics_directory_bootstrapp + '/Stats_inferred_no_'+identifyer, N_boot)
+                        all_autocorrelation_results_sim, all_velocity_correlation_sim, all_distance_distribution_sim, all_velocity_pdf_sim, all_sliding_statistics_sim, all_behavior_stats_sim = load_statistics(predicted_statistics_directory_bootstrapp + '/Stats_inferred_'+identifyer, N_boot)
                         
-                        autocorrelation_results_sim_no_bootstrapped = [autocorrelation_results_sim_no[0], np.nanmean(all_autocorrelation_results_sim_no, axis = 0), np.nanstd(all_autocorrelation_results_sim_no, axis = 0)]
-                        velocity_correlation_sim_no_bootstrapped = [velocity_correlation_sim_no[0], np.nanmean(all_velocity_correlation_sim_no, axis = 0), np.nanstd(all_velocity_correlation_sim_no, axis = 0)]
-                        distance_distribution_sim_no_bootstrapped = [distance_distribution_sim_no[0], np.nanmean(all_distance_distribution_sim_no, axis = 0), np.nanstd(all_distance_distribution_sim_no, axis = 0)]
-                        velocity_pdf_sim_no_bootstrapped = [velocity_pdf_sim_no[0], np.nanmean(all_velocity_pdf_sim_no, axis = 0), np.nanstd(all_velocity_pdf_sim_no, axis = 0)]
-                        sliding_statistics_sim_no_bootstrapped = [np.nanmean(all_sliding_statistics_sim_no, axis = 0), sliding_statistics_sim_no[1], sliding_statistics_sim_no[2], sliding_statistics_sim_no[3], np.nanstd(all_sliding_statistics_sim_no, axis = 0)]
-                        velocity_correlation_vel_sim_no_bootstrapped = [velocity_correlation_vel_sim_no[0], velocity_correlation_vel_sim_no[1], np.nanmean(all_velocity_correlation_vel_sim_no, axis = 0), np.nanstd(all_velocity_correlation_vel_sim_no, axis = 0)]
-                        behavior_stats_sim_no_bootstrapped = [np.nanmean(all_behavior_stats_sim_no, axis = 0), behavior_stats_sim_no[1], behavior_stats_sim_no[2], np.nanstd(all_behavior_stats_sim_no, axis = 0)]
+                        autocorrelation_results_sim_bootstrapped = [autocorrelation_results_sim[0], np.nanmean(all_autocorrelation_results_sim, axis = 0), np.nanstd(all_autocorrelation_results_sim, axis = 0)]
+                        velocity_correlation_sim_bootstrapped = [velocity_correlation_sim[0], np.nanmean(all_velocity_correlation_sim, axis = 0), np.nanstd(all_velocity_correlation_sim, axis = 0)]
+                        distance_distribution_sim_bootstrapped = [distance_distribution_sim[0], np.nanmean(all_distance_distribution_sim, axis = 0), np.nanstd(all_distance_distribution_sim, axis = 0)]
+                        velocity_pdf_sim_bootstrapped = [velocity_pdf_sim[0], np.nanmean(all_velocity_pdf_sim, axis = 0), np.nanstd(all_velocity_pdf_sim, axis = 0)]
+                        sliding_statistics_sim_bootstrapped = [np.nanmean(all_sliding_statistics_sim, axis = 0), sliding_statistics_sim[1], sliding_statistics_sim[2], sliding_statistics_sim[3], np.nanstd(all_sliding_statistics_sim, axis = 0)]
+                        behavior_stats_sim_bootstrapped = [np.nanmean(all_behavior_stats_sim, axis = 0), behavior_stats_sim[1], behavior_stats_sim[2], np.nanstd(all_behavior_stats_sim, axis = 0)]
                         
-                        Simulation_statistics_no.autocorrelation_results = autocorrelation_results_sim_no_bootstrapped
-                        Simulation_statistics_no.velocity_correlation = velocity_correlation_sim_no_bootstrapped
-                        Simulation_statistics_no.distance_distribution = distance_distribution_sim_no_bootstrapped
-                        Simulation_statistics_no.velocity_pdf = velocity_pdf_sim_no_bootstrapped
-                        Simulation_statistics_no.sliding_statistics = sliding_statistics_sim_no_bootstrapped
-                        Simulation_statistics_no.velocity_correlation_velocity = velocity_correlation_vel_sim_no_bootstrapped
-                        Simulation_statistics_no.behavior_stats = behavior_stats_sim_no_bootstrapped
+                        Simulation_statistics.autocorrelation_results = autocorrelation_results_sim_bootstrapped
+                        Simulation_statistics.velocity_correlation = velocity_correlation_sim_bootstrapped
+                        Simulation_statistics.distance_distribution = distance_distribution_sim_bootstrapped
+                        Simulation_statistics.velocity_pdf = velocity_pdf_sim_bootstrapped
+                        Simulation_statistics.sliding_statistics = sliding_statistics_sim_bootstrapped
+                        Simulation_statistics.behavior_stats = behavior_stats_sim_bootstrapped
                         
-                        f = open(predicted_statistics_directory+'/bootstrapped_sim_stats_no_' + identifyer +".pickle",'wb')
-                        pickle.dump([autocorrelation_results_sim_no_bootstrapped,velocity_correlation_sim_no_bootstrapped,distance_distribution_sim_no_bootstrapped,velocity_pdf_sim_no_bootstrapped,sliding_statistics_sim_no_bootstrapped,velocity_correlation_vel_sim_no_bootstrapped,behavior_stats_sim_no_bootstrapped], f)
+                        f = open(predicted_statistics_directory+'/bootstrapped_sim_stats_' + identifyer +".pickle",'wb')
+                        pickle.dump([autocorrelation_results_sim_bootstrapped,velocity_correlation_sim_bootstrapped,distance_distribution_sim_bootstrapped,velocity_pdf_sim_bootstrapped,sliding_statistics_sim_bootstrapped,behavior_stats_sim_bootstrapped], f)
                         f.close()
                         
-                        all_autocorrelation_results_sim_mem, all_velocity_correlation_sim_mem, all_distance_distribution_sim_mem, all_velocity_pdf_sim_mem, all_sliding_statistics_sim_mem, all_velocity_correlation_vel_sim_mem, all_behavior_stats_sim_mem = load_statistics(predicted_statistics_directory_bootstrapp + '/Stats_inferred_mem_'+identifyer, N_boot)
-                        
-                        autocorrelation_results_sim_mem_bootstrapped = [autocorrelation_results_sim_mem[0], np.nanmean(all_autocorrelation_results_sim_mem, axis = 0), np.nanstd(all_autocorrelation_results_sim_mem, axis = 0)]
-                        velocity_correlation_sim_mem_bootstrapped = [velocity_correlation_sim_mem[0], np.nanmean(all_velocity_correlation_sim_mem, axis = 0), np.nanstd(all_velocity_correlation_sim_mem, axis = 0)]
-                        distance_distribution_sim_mem_bootstrapped = [distance_distribution_sim_mem[0], np.nanmean(all_distance_distribution_sim_mem, axis = 0), np.nanstd(all_distance_distribution_sim_mem, axis = 0)]
-                        velocity_pdf_sim_mem_bootstrapped = [velocity_pdf_sim_mem[0], np.nanmean(all_velocity_pdf_sim_mem, axis = 0), np.nanstd(all_velocity_pdf_sim_mem, axis = 0)]
-                        sliding_statistics_sim_mem_bootstrapped = [np.nanmean(all_sliding_statistics_sim_mem, axis = 0), sliding_statistics_sim_mem[1], sliding_statistics_sim_mem[2], sliding_statistics_sim_mem[3], np.nanstd(all_sliding_statistics_sim_mem, axis = 0)]
-                        velocity_correlation_vel_sim_mem_bootstrapped = [velocity_correlation_vel_sim_mem[0], velocity_correlation_vel_sim_mem[1], np.nanmean(all_velocity_correlation_vel_sim_mem, axis = 0), np.nanstd(all_velocity_correlation_vel_sim_mem, axis = 0)]
-                        behavior_stats_sim_mem_bootstrapped = [np.nanmean(all_behavior_stats_sim_mem, axis = 0), behavior_stats_sim_mem[1], behavior_stats_sim_mem[2], np.nanstd(all_behavior_stats_sim_mem, axis = 0)]
-                        
-                        Simulation_statistics_mem.autocorrelation_results = autocorrelation_results_sim_mem_bootstrapped
-                        Simulation_statistics_mem.velocity_correlation = velocity_correlation_sim_mem_bootstrapped
-                        Simulation_statistics_mem.distance_distribution = distance_distribution_sim_mem_bootstrapped
-                        Simulation_statistics_mem.velocity_pdf = velocity_pdf_sim_mem_bootstrapped
-                        Simulation_statistics_mem.sliding_statistics = sliding_statistics_sim_mem_bootstrapped
-                        Simulation_statistics_mem.velocity_correlation_velocity = velocity_correlation_vel_sim_mem_bootstrapped
-                        Simulation_statistics_mem.behavior_stats = behavior_stats_sim_mem_bootstrapped
-                        
-                        f = open(predicted_statistics_directory+'/bootstrapped_sim_stats_mem_' + identifyer +".pickle",'wb')
-                        pickle.dump([autocorrelation_results_sim_mem_bootstrapped,velocity_correlation_sim_mem_bootstrapped,distance_distribution_sim_mem_bootstrapped,velocity_pdf_sim_mem_bootstrapped,sliding_statistics_sim_mem_bootstrapped,velocity_correlation_vel_sim_mem_bootstrapped,behavior_stats_sim_mem_bootstrapped], f)
-                        f.close()
                     
                     else:
                         
-                        f = open(predicted_trajectories_directory + '/Trajectories_inferred_no_' + identifyer +".pickle",'rb')
-                        Data_array_sim_no_oversampled = pickle.load(f)
+                        logging.info(f"Now loading the inference and simulation for the final model for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, and {percentile}!")
+                        
+                        f = open(predicted_trajectories_directory + '/Trajectories_inferred_' + identifyer +".pickle",'rb')
+                        Data_array_sim_oversampled = pickle.load(f)
                         f.close()
                         
-                        f = open(predicted_trajectories_directory + '/Trajectories_inferred_mem_' + identifyer +".pickle",'rb')
-                        Data_array_sim_mem_oversampled = pickle.load(f)
+                        Data_sim = Multicellular_data(Data_array_sim_oversampled, 1/6, tau_inf, factor, factor_divide)
+
+                        Simulation_statistics = StatisticCalculator(Data_sim, True, False, N_boot)
+                        autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,behavior_stats_sim_no = Simulation_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+                        
+                        f = open(predicted_statistics_directory+'/bootstrapped_sim_stats_' + identifyer +".pickle",'rb')
+                        autocorrelation_results_sim_bootstrapped,velocity_correlation_sim_bootstrapped,distance_distribution_sim_bootstrapped,velocity_pdf_sim_bootstrapped,sliding_statistics_sim_bootstrapped,behavior_stats_sim_bootstrapped = pickle.load(f)
                         f.close()
+                    
+                        Simulation_statistics.autocorrelation_results = autocorrelation_results_sim_bootstrapped
+                        Simulation_statistics.velocity_correlation = velocity_correlation_sim_bootstrapped
+                        Simulation_statistics.distance_distribution = distance_distribution_sim_bootstrapped
+                        Simulation_statistics.velocity_pdf = velocity_pdf_sim_bootstrapped
+                        Simulation_statistics.sliding_statistics = sliding_statistics_sim_bootstrapped
+                        Simulation_statistics.behavior_stats = behavior_stats_sim_bootstrapped
                         
-                        Data_sim_no = Multicellular_data(Data_array_sim_no_oversampled, 1/6, tau_inf, factor, factor_divide)
-                        Data_sim_mem = Multicellular_data(Data_array_sim_mem_oversampled, 1/6, tau_inf, factor, factor_divide)
-                        
-                        Simulation_statistics_no = StatisticCalculator(Data_sim_no, True, False, N_boot)
-                        #autocorrelation_results_sim_no,velocity_correlation_sim_no,distance_distribution_sim_no,velocity_pdf_sim_no,sliding_statistics_sim_no,velocity_correlation_vel_sim_no,behavior_stats_sim_no = Simulation_statistics_no.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
-                        
-                        Simulation_statistics_mem = StatisticCalculator(Data_sim_mem, True, False, N_boot)
-                        #autocorrelation_results_sim_mem,velocity_correlation_sim_mem,distance_distribution_sim_mem,velocity_pdf_sim_mem,sliding_statistics_sim_mem,velocity_correlation_vel_sim_mem,behavior_stats_sim_mem = Simulation_statistics_mem.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
-                        
-                        f = open(predicted_statistics_directory+'/bootstrapped_sim_stats_no_' + identifyer +".pickle",'rb')
-                        autocorrelation_results_sim_no_bootstrapped,velocity_correlation_sim_no_bootstrapped,distance_distribution_sim_no_bootstrapped,velocity_pdf_sim_no_bootstrapped,sliding_statistics_sim_no_bootstrapped,velocity_correlation_vel_sim_no_bootstrapped,behavior_stats_sim_no_bootstrapped = pickle.load(f)
-                        f.close()
-                        
-                        f = open(predicted_statistics_directory+'/bootstrapped_sim_stats_mem_' + identifyer +".pickle",'rb')
-                        autocorrelation_results_sim_mem_bootstrapped,velocity_correlation_sim_mem_bootstrapped,distance_distribution_sim_mem_bootstrapped,velocity_pdf_sim_mem_bootstrapped,sliding_statistics_sim_mem_bootstrapped,velocity_correlation_vel_sim_mem_bootstrapped,behavior_stats_sim_mem_bootstrapped = pickle.load(f)
-                        f.close()
-                        
-                        Simulation_statistics_no.autocorrelation_results = autocorrelation_results_sim_no_bootstrapped
-                        Simulation_statistics_no.velocity_correlation = velocity_correlation_sim_no_bootstrapped
-                        Simulation_statistics_no.distance_distribution = distance_distribution_sim_no_bootstrapped
-                        Simulation_statistics_no.velocity_pdf = velocity_pdf_sim_no_bootstrapped
-                        Simulation_statistics_no.sliding_statistics = sliding_statistics_sim_no_bootstrapped
-                        Simulation_statistics_no.velocity_correlation_velocity = velocity_correlation_vel_sim_no_bootstrapped
-                        Simulation_statistics_no.behavior_stats = behavior_stats_sim_no_bootstrapped
-                        
-                        Simulation_statistics_mem.autocorrelation_results = autocorrelation_results_sim_mem_bootstrapped
-                        Simulation_statistics_mem.velocity_correlation = velocity_correlation_sim_mem_bootstrapped
-                        Simulation_statistics_mem.distance_distribution = distance_distribution_sim_mem_bootstrapped
-                        Simulation_statistics_mem.velocity_pdf = velocity_pdf_sim_mem_bootstrapped
-                        Simulation_statistics_mem.sliding_statistics = sliding_statistics_sim_mem_bootstrapped
-                        Simulation_statistics_mem.velocity_correlation_velocity = velocity_correlation_vel_sim_mem_bootstrapped
-                        Simulation_statistics_mem.behavior_stats = behavior_stats_sim_mem_bootstrapped
                         
                     #############################################################################################################################
                     #                                                   Plotting the summary figure
@@ -689,7 +626,7 @@ for i,cell_type in enumerate(cell_types):
                     
                     if mode_plotting:
                         
-                        plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0, x_lim = 150)
+                        plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics, cell_type, factor_divide, v0, x_lim = 200)
                         
                         save_path = plot_results_directory + f'/{cell_type}/{force_type}/order_{order}'
                         mkdir(save_path)
@@ -704,7 +641,7 @@ for i,cell_type in enumerate(cell_types):
                     if mode_evaluate:
                         
                         # Initialize the Evaluate class
-                        evaluation = Evaluate(Experimental_statistics, Simulation_statistics_no, Simulation_statistics_mem, save_path)
+                        evaluation = Evaluate(Experimental_statistics, Simulation_statistics, save_path)
                         
                         # Perform the evaluation
                         evaluation.evaluate(print_results = False, title = f'/evaluation_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{Nb}.png')
@@ -713,4 +650,6 @@ for i,cell_type in enumerate(cell_types):
                         f = open(evaluation_directory + '/evaluation_weighted_' + identifyer +".pickle",'wb')
                         pickle.dump(R2_dic, f)
                         f.close()
+                        
+                    logging.info("Done predicting, evaluating and plotting!")
                                             

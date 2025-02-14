@@ -5,7 +5,7 @@ import seaborn as sns
 import sklearn.metrics 
 
 class Evaluate:
-    def __init__(self, exp_statistics, sim_statistics_1, sim_statistics_2, save_path):
+    def __init__(self, exp_statistics, sim_statistics, save_path):
         """
         Initialize the Evaluate class.
 
@@ -15,8 +15,7 @@ class Evaluate:
         - sim_statistics_with_memory: The simulated StatisticCalculator instance for the model with memory.
         """
         self.exp_statistics = exp_statistics
-        self.sim_statistics_1 = sim_statistics_1
-        self.sim_statistics_2 = sim_statistics_2
+        self.sim_statistics = sim_statistics
         self.save_path = save_path
         self.r2_results = {}
         self.final_scores = {}   
@@ -45,12 +44,6 @@ class Evaluate:
         y_pred = stat2.velocity_correlation[1]
         mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
         r2_dic['Velocity Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
-        
-        # Velocity Correlation vs Distance and velocity
-        y_true = stat1.velocity_correlation_velocity[2].flatten()
-        y_pred = stat2.velocity_correlation_velocity[2].flatten()
-        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-        r2_dic['Velocity Correlation Velocity'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask])
         
         # Distance Distribution
         y_true = stat1.distance_distribution[1][:15]
@@ -102,15 +95,6 @@ class Evaluate:
         mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
         r2_dic['Velocity Correlation'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask], sample_weight = total_error[mask])
         
-        # Velocity Correlation vs Distance and velocity
-        y_true = stat1.velocity_correlation_velocity[2].flatten()
-        y_pred = stat2.velocity_correlation_velocity[2].flatten()
-        error_true = stat1.velocity_correlation_velocity[3].flatten()
-        error_pred = stat2.velocity_correlation_velocity[3].flatten()
-        total_error = np.sqrt(error_true**2 + error_pred**2)
-        mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-        r2_dic['Velocity Correlation Velocity'] = sklearn.metrics.r2_score(y_true[mask], y_pred[mask], sample_weight = total_error[mask])
-        
         # Distance Distribution
         y_true = stat1.distance_distribution[1][:15]
         y_pred = stat2.distance_distribution[1][:15]
@@ -153,49 +137,12 @@ class Evaluate:
         Calculate the R² values for both models (with and without memory) against the experimental data.
         """
         
-        self.r2_results = {
-            'Without Memory': {},
-            'With memory': {}
-        }
-    
-        # Calculate R² for each statistic
-        for model, sim_statistics in zip(self.r2_results.keys(), 
-                                         [self.sim_statistics_1, self.sim_statistics_2]):
-            
-            self.r2_results[model] = self.calculate_weighted_r2_between_two_statistics(self.exp_statistics, sim_statistics)
+        self.r2_results = {'Sim': {}}
+        self.r2_results['Sim'] = self.calculate_weighted_r2_between_two_statistics(self.exp_statistics, self.sim_statistics)
             
         return self.r2_results
 
-
-    def calculate_r2_between_all_pairs_of_experiment_and_models(self):
-        """
-        Calculate the R² values for both models (with and without memory) against the experimental data.
-        """
-                
-        self.r2_results_model = {
-            'Exp - Model': {},
-            'Exp - Inferred': {},
-            'Model - Inferred': {}
-        }
-    
-        # Calculate R² for each statistic
-        for model in self.r2_results_model.keys():
-            
-            if model == 'Exp - Model':
-                stat1 = self.exp_statistics
-                stat2 = self.sim_statistics_1
-            elif model == 'Exp - Inferred':
-                stat1 = self.exp_statistics
-                stat2 = self.sim_statistics_2
-            elif model == 'Model - Inferred':
-                stat1 = self.sim_statistics_1
-                stat2 = self.sim_statistics_2
-            
-            self.r2_results_model[model] = self.calculate_r2_between_two_statistics(stat1, stat2)
-
-        return self.r2_results_model
        
-    
     def calculate_final_scores(self):
         """
         Calculate the final scores for each model based on mean and minimum R² values.
@@ -246,27 +193,7 @@ class Evaluate:
         # Display the heatmap
         plt.close()
         
-        
-    def plot_r2_heatmap_model(self, title):
-        """
-        Plot a heatmap of the R² values with a customized appearance.
-        """
-        # Convert dictionary to DataFrame for plotting
-        data = pd.DataFrame(self.r2_results_model)
-        
-        # Define the size of the plot with a ratio of width 2 to height 5
-        plt.figure(figsize=(5.5, 8.5))
-        
-        # Plot heatmap with thin black lines to separate the squares
-        sns.heatmap(data, annot=True, cmap='RdYlGn', vmin=0, vmax=1, linewidths=0.5, linecolor='black')
-        
-        # Save the figure with a high DPI for better quality
-        plt.savefig(self.save_path + title, dpi=300, bbox_inches='tight')
-        
-        # Display the heatmap
-        plt.close()
-
-
+    
     def evaluate(self, print_results, title):
         """
         Perform the full evaluation process: calculate R², final scores, and plot the heatmap.
@@ -281,22 +208,7 @@ class Evaluate:
             for model, scores in self.final_scores.items():
                 print(f"{model}: Mean R² = {scores['mean_r2']:.3f}, Min R² = {scores['min_r2']:.3f}")
                 
-                
-    def evaluate_model(self, print_results, title):
-        """
-        Perform the full evaluation process: calculate R², final scores, and plot the heatmap.
-        """
-        self.calculate_r2_between_all_pairs_of_experiment_and_models()
-        self.calculate_final_scores_model()
-        self.plot_r2_heatmap_model(title)
-        
-        if print_results:
-            
-            print("Final Scores for Each Model:")
-            for model, scores in self.final_scores.items():
-                print(f"{model}: Mean R² = {scores['mean_r2']:.3f}, Min R² = {scores['min_r2']:.3f}")
-                
-                
+                                
 def calculate_r2_between_inferred_forces(basis, inference_results_exp, inference_results_model, force_type, order):
     
     dim_exp, order_exp, coef_kernel2_mem_exp, coef_kernel1_mem_exp, boundary_coef_mem_exp, single_cell_coef_mem_exp, coef_kernel2_exp, coef_kernel1_exp, boundary_coef_exp, single_cell_coef_exp = inference_results_exp

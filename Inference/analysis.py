@@ -33,11 +33,10 @@ class StatisticCalculator():
         bins_vel_pdf = bins_v2
         velocity_pdf = self.calculate_velocity_pdf(bins_vel_pdf)
         sliding_statistics = self.calculate_sliding_statistics(distance_threshold=30)
-        bins_v = np.linspace(0, cutoff, 4)
-        velocity_correlation_vel = self.calculate_velocity_correlation_vs_distance_velocity(bins_r, bins_v, cutoff)   
-        behavior_stats = self.calculate_behavior_statistics_cells(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+        bins_v = np.linspace(0, cutoff, 4) 
+        behavior_stats = self.calculate_behavior_statistics(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
         
-        return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,velocity_correlation_vel,behavior_stats
+        return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats
     
     
     def velocity_autocorrelation(self):
@@ -148,7 +147,7 @@ class StatisticCalculator():
         total_sliding_events = np.sum(sliding_events_sum)
         total_proximity_times = np.sum(total_proximity_time)
         dots = np.sum(sliding_events, axis=-1) / np.sum(proximity_times, axis=(-1, -2))
-        sliding_frequency_error = 1
+        sliding_frequency_error = 0.1
 
         self.sliding_statistics = [sliding_frequency, total_sliding_events, total_proximity_times, dots, sliding_frequency_error]
         return self.sliding_statistics
@@ -363,7 +362,7 @@ class StatisticCalculator():
         Collective_behavior[3] = n_quies/n_cell
         Collective_behavior[4] = 1-np.sum(Collective_behavior[:4])
         
-        self.behavior_stats = [Collective_behavior, n_cell, N_clusters, np.array([0.05,0.05,0.05,0.05, 0.05])] #these errors will be overwritten by the bootstrapped errors
+        self.behavior_stats = [Collective_behavior, n_cell, N_clusters, np.array([0.05,0.05,0.05,0.05,0.05])] #these errors will be overwritten by the bootstrapped errors
         
         return self.behavior_stats
     

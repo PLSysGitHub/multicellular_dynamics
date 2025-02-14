@@ -5,7 +5,7 @@ from helper_functions import get_cell_type_index
 from analysis import compute_phase_space_coverage_2D, compute_phase_space_coverage_2D_vi, compute_phase_space_coverage_2D_vj, compute_phase_space_coverage_vij, compute_phase_space_coverage_vivj, compute_phase_space_coverage_vij_vj
 
 class Plotter:
-    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0, x_lim):
+    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics, cell_type, factor_divide, v0, x_lim):
                 
         color_list = plt.get_cmap('Accent').colors
         self.cell_color = color_list[get_cell_type_index(cell_type)]
@@ -27,32 +27,21 @@ class Plotter:
         self.behavior_stats = StatisticCalculator.behavior_stats
         self.time_exp_list = StatisticCalculator.time_exp_list
         
-        self.Data_array_sim_no = Simulation_statistics_no.Data_array
-        self.velocity_pdf_sim_no = Simulation_statistics_no.velocity_pdf
-        self.autocorrelation_results_sim_no = Simulation_statistics_no.autocorrelation_results
-        self.velocity_correlation_sim_no = Simulation_statistics_no.velocity_correlation
-        self.distance_distribution_sim_no = Simulation_statistics_no.distance_distribution
-        self.sliding_statistics_sim_no = Simulation_statistics_no.sliding_statistics
-        self.behavior_stats_sim_no = Simulation_statistics_no.behavior_stats
-        self.time_sim_oversampled = Simulation_statistics_no.time_exp_list
-        
-        self.Data_array_sim_mem = Simulation_statistics_mem.Data_array
-        self.velocity_pdf_sim_mem = Simulation_statistics_mem.velocity_pdf
-        self.autocorrelation_results_sim_mem = Simulation_statistics_mem.autocorrelation_results
-        self.velocity_correlation_sim_mem = Simulation_statistics_mem.velocity_correlation
-        self.distance_distribution_sim_mem = Simulation_statistics_mem.distance_distribution
-        self.sliding_statistics_sim_mem = Simulation_statistics_mem.sliding_statistics
-        self.behavior_stats_sim_mem = Simulation_statistics_mem.behavior_stats
+        self.Data_array_sim = Simulation_statistics.Data_array
+        self.velocity_pdf_sim = Simulation_statistics.velocity_pdf
+        self.autocorrelation_results_sim_= Simulation_statistics.autocorrelation_results
+        self.velocity_correlation_sim = Simulation_statistics.velocity_correlation
+        self.distance_distribution_sim = Simulation_statistics.distance_distribution
+        self.sliding_statistics_sim = Simulation_statistics.sliding_statistics
+        self.behavior_stats_sim = Simulation_statistics.behavior_stats
+        self.time_sim_oversampled = Simulation_statistics.time_exp_list
         
         if inference_results:
             self.dim = inference_results[0]
             self.order = inference_results[1]
-            self.coef_kernel2_mem = inference_results[2]
-            self.coef_kernel1_mem = inference_results[3]
-            self.single_cell_coef_mem = inference_results[5]
-            self.coef_kernel2 = inference_results[6]
-            self.coef_kernel1 = inference_results[7]
-            self.single_cell_coef = inference_results[9]
+            self.coef_kernel2 = inference_results[2]
+            self.coef_kernel1 = inference_results[3]
+            self.single_cell_coef = inference_results[5]
             self.basis = basis
             self.tau = StatisticCalculator.tau_inf
             self.factor = StatisticCalculator.factor
@@ -145,59 +134,44 @@ class Plotter:
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
         elif force_type == "g(dv)_poly":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(vi)_poly":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(vj)_poly":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(r)r+h(r)dv":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
         elif force_type == "g(r)r+h(r,dv)dv":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
         elif force_type == "g(dx,dv)":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,dv)_poly":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vi)_poly":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vj)_poly":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vij)+h(dx,vi)":
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vij,vi)":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
         elif force_type == "g(dx,vij,vi)_poly":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vij,vj)_poly":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(vij,vi)_poly":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(vij,vj)_poly":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
         elif force_type == "g(dx,vj,vi)":
             ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
             ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
             
         ax5 = plt.subplot2grid(shape=(r, c), loc=(18, 0), colspan=7, rowspan=7)
         ax6 = plt.subplot2grid(shape=(r, c), loc=(18, 12), colspan=7, rowspan=7)
@@ -207,10 +181,9 @@ class Plotter:
         
                 
         ax1a1.set_title(f"{self.cell_type}", color=self.cell_color, fontsize=20)
-        ax1b1.set_title("No memory", color=self.model_colors[15], fontsize=20)
         ax1c1.set_title("Memory", color=self.model_colors[85], fontsize=20)
         
-        self.plot_data_trajectories([ax1a1, ax1a2, ax1a3], self.time_exp_list, self.Data_array, self.cell_type, self.cell_color)
+        self.plot_data_trajectories([ax1a1, ax1a2, ax1a3, ax1b1, ax1b2, ax1b3], self.time_exp_list, self.Data_array, self.cell_type, self.cell_color)
         
         self.plot_velocity_pdf(ax5, self.velocity_pdf, self.cell_type, self.cell_color)
         #self.plot_auto_correlation(ax6, self.autocorrelation_results, self.cell_type, self.cell_color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
@@ -219,23 +192,15 @@ class Plotter:
         self.plot_sliding_statistics(ax8, self.sliding_statistics, self.cell_type, self.cell_color, x = 0.5)
         self.plot_behavior_statistics(ax9, self.behavior_stats, self.cell_type, self.cell_color, dx = -0.17)
         
-        self.plot_data_trajectories([ax1b1, ax1b2, ax1b3], self.time_sim_oversampled, self.Data_array_sim_no, self.cell_type, self.model_colors[15])
         
-        #self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_no, self.cell_type, self.model_colors[15])
-        #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_no, self.cell_type, self.model_colors[15], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        #self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_no, self.cell_type, self.model_colors[15])
-        #self.plot_distance_distribution(ax7, self.distance_distribution_sim_no, self.cell_type, self.model_colors[15])
-        #self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_no, self.cell_type, self.model_colors[15], x = 1.5)
-        #self.plot_behavior_statistics(ax9, self.behavior_stats_sim_no, self.cell_type, self.model_colors[15], dx = 0.30)
+        self.plot_data_trajectories([ax1c1, ax1c2, ax1c3], self.time_sim_oversampled, self.Data_array_sim, self.cell_type, self.model_colors[85])
         
-        self.plot_data_trajectories([ax1c1, ax1c2, ax1c3], self.time_sim_oversampled, self.Data_array_sim_mem, self.cell_type, self.model_colors[85])
-        
-        self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_mem, self.cell_type, self.model_colors[85])
-        #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_mem, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_distance_distribution(ax7, self.distance_distribution_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_mem, self.cell_type, self.model_colors[85], x = 1.5)
-        self.plot_behavior_statistics(ax9, self.behavior_stats_sim_mem, self.cell_type, self.model_colors[85], dx = 0.17)
+        self.plot_velocity_pdf(ax5, self.velocity_pdf_sim, self.cell_type, self.model_colors[85])
+        #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
+        self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim, self.cell_type, self.model_colors[85])
+        self.plot_distance_distribution(ax7, self.distance_distribution_sim, self.cell_type, self.model_colors[85])
+        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim, self.cell_type, self.model_colors[85], x = 1.5)
+        self.plot_behavior_statistics(ax9, self.behavior_stats_sim, self.cell_type, self.model_colors[85], dx = 0.17)
         
         ax2.set_ylabel(r"$f_{i}(v)$", fontsize=14)
         ax2.set_xlabel(r"$v$", fontsize=14)
@@ -254,15 +219,12 @@ class Plotter:
                     'x2': np.linspace(0, self.x_lim, 100)/self.factor_divide,
                     'functions_single_cell': [lambda v: v**i for i in range(1, self.order+1, 2)],  
                     'single_cell_coef': self.single_cell_coef,
-                    'single_cell_coef_mem': self.single_cell_coef_mem,
                     'x3': np.linspace(0, self.x_lim, 100)/self.factor_divide,
                     'functions_kernel1': self.basis['kernels_cohesion'],
                     'coef_kernel1': self.coef_kernel1,
-                    'coef_kernel1_mem': self.coef_kernel1_mem,
                     'x4': np.linspace(0, self.x_lim, 100)/self.factor_divide,
                     'functions_kernel2': self.basis['kernels_alignment'],
                     'coef_kernel2': self.coef_kernel2,
-                    'coef_kernel2_mem': self.coef_kernel2_mem,
                     'x_heatmap': x_heatmap,
                     'y_heatmap': y_heatmap,
                     'z_heatmap': z_heatmap
@@ -661,113 +623,85 @@ class Plotter:
             
     def plot_forces(self, force_type, colors, ax2, ax3, ax4, ax42=None, **data):
  
-        self.plot_line(ax2, data['x2'], data['functions_single_cell'], data['single_cell_coef'], color=colors[15])
-        self.plot_line(ax2, data['x2'], data['functions_single_cell'], data['single_cell_coef_mem'], color=colors[85])
+        self.plot_line(ax2, data['x2'], data['functions_single_cell'], data['single_cell_coef'], color=colors[85])
         
         if force_type == "g(dx)_poly":
-            self.plot_line(ax3, data['x3'], data['functions_kernel2'], data['coef_kernel2'], multiply=data['x3'], color=colors[15])
-            self.plot_line(ax3, data['x3'], data['functions_kernel2'], data['coef_kernel2_mem'], multiply=data['x3'], color=colors[85])
+            self.plot_line(ax3, data['x3'], data['functions_kernel2'], data['coef_kernel2'], multiply=data['x3'], color=colors[85])
             
         elif force_type == "g(dv)_poly":
             Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
             
         elif force_type == "g(vi)_poly":
             Hist = compute_phase_space_coverage_2D_vi(self.Pairwise_distances_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
         
         elif force_type == "g(vj)_poly":
             Hist = compute_phase_space_coverage_2D_vj(self.Pairwise_distances_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
 
         elif force_type == "g(r)r+h(r)dv":
-            self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1'], multiply=data['x3'], color=colors[15])
-            self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1_mem'], multiply=data['x3'], color=colors[85])
+            self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1'], multiply=data['x3'], color=colors[85])
             
-            self.plot_line(ax4, data['x4'], data['functions_kernel2'], data['coef_kernel2'], color=colors[15])
-            self.plot_line(ax4, data['x4'], data['functions_kernel2'], data['coef_kernel2_mem'], color=colors[85])
+            self.plot_line(ax4, data['x4'], data['functions_kernel2'], data['coef_kernel2'], color=colors[85])
 
         elif force_type == "g(r)r+h(r,dv)dv":
             Hist = compute_phase_space_coverage_2D(np.abs(self.Pairwise_distances_array)/self.factor_divide, np.abs(self.Pairwise_relative_velocities_array)/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
 
-            self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1'], multiply=data['x3'], color=colors[15])
-            self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1_mem'], multiply=data['x3'], color=colors[85])
+            self.plot_line(ax3, data['x3'], data['functions_kernel1'], data['coef_kernel1'], multiply=data['x3'], color=colors[85])
             
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
 
         elif force_type == "g(dx,dv)":
             Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
         
         elif force_type == "g(dx,dv)_poly":
             Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
         
         elif force_type == "g(dx,vi)_poly":
             Hist = compute_phase_space_coverage_2D_vi(self.Pairwise_distances_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
         
         elif force_type == "g(dx,vj)_poly":
             Hist = compute_phase_space_coverage_2D_vj(self.Pairwise_distances_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
             self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist, cmap='bwr')
 
-
-        elif force_type == "g(dx,vij)+h(dx,vi)":
-            Hist = compute_phase_space_coverage_2D(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
-
-            N = self.Velocity_array.shape[2]
-
-            # Use np.expand_dims to add an axis and then np.repeat to repeat along that axis
-            Velocity_array_expanded = np.expand_dims(self.Velocity_array, axis=3)  # Add a new axis at position 3
-            Velocity_array_repeated = np.repeat(Velocity_array_expanded, repeats=N, axis=3)  # Repeat along the new axis
-            
-            Hist2 = compute_phase_space_coverage_2D(self.Pairwise_distances_array/self.factor_divide, Velocity_array_repeated/self.factor_divide, data['x_heatmap'], data['y_heatmap'])
-                
-            self.plot_heatmap(ax4, data['x_heatmap'], data['y_heatmap'], data['functions_kernel1'], data['coef_kernel1_mem'],Hist, cmap='bwr')
-            self.plot_heatmap(ax42, data['x_heatmap'], data['y_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],Hist2, cmap='bwr')
-            
         elif force_type == "g(dx,vij,vi)":
             Hist = compute_phase_space_coverage_vij(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'] )
-            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
-            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
-            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
             
         elif force_type == "g(dx,vij,vi)_poly":
             Hist = compute_phase_space_coverage_vij(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap']*self.factor_divide, data['y_heatmap']*self.factor_divide, data['z_heatmap']*self.factor_divide )
-            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
-            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
-            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
         
         elif force_type == "g(dx,vij,vj)_poly":
             Hist = compute_phase_space_coverage_vij_vj(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap']*self.factor_divide, data['y_heatmap']*self.factor_divide, data['z_heatmap']*self.factor_divide )
-            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
-            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
-            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
             
         elif force_type == "g(vij,vi)_poly":
             Hist = compute_phase_space_coverage_vij(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap']*self.factor_divide, data['y_heatmap']*self.factor_divide, data['z_heatmap']*self.factor_divide )
-            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
-            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
-            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
         
         elif force_type == "g(vij,vj)_poly":
             Hist = compute_phase_space_coverage_vij_vj(self.Pairwise_distances_array/self.factor_divide, self.Pairwise_relative_velocities_array/self.factor_divide, self.Velocity_array/self.factor_divide, data['x_heatmap']*self.factor_divide, data['y_heatmap']*self.factor_divide, data['z_heatmap']*self.factor_divide )
-            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
-            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
-            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
             
         elif force_type == "g(dx,vj,vi)":
             Hist = compute_phase_space_coverage_vivj(self.Pairwise_distances_array/self.factor_divide, self.Velocity_array/self.factor_divide, self.Velocity_array/self.factor_divide,  data['x_heatmap']*self.factor_divide, data['y_heatmap']*self.factor_divide, data['z_heatmap']*self.factor_divide)
-            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'], Hist, z_val = 0,  cmap='bwr')
-            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
-            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2_mem'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax3, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'], Hist, z_val = 0,  cmap='bwr')
+            self.plot_heatmap_3D_slice(ax4, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 30/self.factor_divide, cmap='bwr')
+            self.plot_heatmap_3D_slice(ax42, data['x_heatmap'], data['y_heatmap'], data['z_heatmap'], data['functions_kernel2'], data['coef_kernel2'],  Hist, z_val = 60/self.factor_divide, cmap='bwr')
             
           

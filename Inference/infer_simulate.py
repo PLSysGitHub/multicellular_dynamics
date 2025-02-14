@@ -8,7 +8,7 @@ from StochasticInertialForceInference import StochasticInertialForceInference
 from StochasticInertialForceInference import StochasticTrajectoryData
 
 class InferencePerformer:
-    def __init__(self, Multicellular_data, basis, order, dim, bootstrapped):
+    def __init__(self, Multicellular_data, basis, order, dim, bootstrapped, memory):
         
         if not bootstrapped:
             self.processed_data = Multicellular_data.processed_data
@@ -28,37 +28,32 @@ class InferencePerformer:
         self.factor = Multicellular_data.factor
         self.tau_inf = Multicellular_data.tau_inf
         self.rng = np.random.default_rng()
+        self.memory = memory
         
     def perform_inference(self):
         # Perform the inference for memory and without memory effects
         
-        self.F_ansatz_mem, self.F_coefficients_mem, self.D_coefficients_mem, self.partial_information_mem = self.ULI_memory(self.processed_data, self.T_data, self.processed_data_mem)
-        self.F_ansatz_no, self.F_coefficients_no, self.D_coefficients_no, self.partial_information_no = self.ULI_no_memory(self.processed_data, self.T_data, self.processed_data_mem_zero)
+        if self.memory:
+            self.F_ansatz, self.F_coefficients, self.D_coefficients, self.partial_information = self.ULI_memory(self.processed_data, self.T_data, self.processed_data_mem)
+        else:
+            self.F_ansatz, self.F_coefficients, self.D_coefficients, self.partial_information = self.ULI_no_memory(self.processed_data, self.T_data, self.processed_data_mem_zero)
         
-        self.parameters = [self.F_coefficients_no, self.F_coefficients_mem]
-        self.ansatzs = [self.F_ansatz_no, self.F_ansatz_mem]
-
-        self.coef_kernel2_mem, self.coef_kernel1_mem, self.boundary_coef_mem, self.single_cell_coef_mem = self.extract_coefficients(self.F_coefficients_mem, self.basis['kernels_cohesion'], self.basis['kernels_alignment'])
-        self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef = self.extract_coefficients(self.F_coefficients_no, self.basis['kernels_cohesion'], self.basis['kernels_alignment'])
-        
-        self.inference_results = [self.dim, self.order, self.coef_kernel2_mem, self.coef_kernel1_mem, self.boundary_coef_mem, self.single_cell_coef_mem, self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef, self.D_coefficients_mem, self.D_coefficients_no]
+        self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef = self.extract_coefficients(self.F_coefficients, self.basis['kernels_cohesion'], self.basis['kernels_alignment'])
+        self.inference_results = [self.dim, self.order, self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef, self.D_coefficients]
     
     def perform_simulations(self, N_particles, oversample, repeats, factor_divide, rate):
         
         self.dt_sim = self.deltat / oversample  # Time step size
         N_steps = self.timesteps * oversample  # Number of time steps
-        noise_std = np.sqrt(2 * self.D_coefficients_mem[0][0]) * (1 / np.sqrt(self.dt_sim))  # Standard deviation of the noise
+        noise_std = np.sqrt(2 * self.D_coefficients[0][0]) * (1 / np.sqrt(self.dt_sim))  # Standard deviation of the noise
                         
-        #self.Data_array_sim_no, self.Velocity_array_sim_no, succes_no = self.simulate_cells(self.F_ansatz_no, 0, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide)
         #self.Data_array_sim_mem, self.Velocity_array_sim_mem, succes_mem = self.simulate_cells(self.F_ansatz_mem, 1, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide)
-        
-        self.Data_array_sim_no, self.Velocity_array_sim_no, succes_no = self.simulate_cells_cell_division(self.F_ansatz_no, 0, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate)
-        self.Data_array_sim_mem, self.Velocity_array_sim_mem, succes_mem = self.simulate_cells_cell_division(self.F_ansatz_mem, 1, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate)
+        self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate)
         
         self.time_sim = np.arange(0,N_steps)*self.dt_sim
         self.time_sim_oversampled = np.arange(0,self.timesteps)*self.deltat
         
-        return self.Data_array_sim_no, self.Data_array_sim_mem, self.time_sim, self.time_sim_oversampled
+        return self.Data_array_sim, self.time_sim, self.time_sim_oversampled
         
 
     def ULI_memory(self, processed_data, T_data, processed_data_mem):
@@ -175,7 +170,7 @@ class InferencePerformer:
         return pos_stat_list, v_stat_list, True
     
     
-    def simulate_cells_cell_division(self, F_ansatz, idx, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide, rate = 0.016):
+    def simulate_cells_cell_division(self, F_ansatz, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide, rate = 0.016):
         
         N_max = 25
         
@@ -184,11 +179,8 @@ class InferencePerformer:
         
         
         for repeat in range(repeats):
-            if idx == 0:
-                gamma_m = 0
-            else:
-                gamma_m = factor
 
+            gamma_m = factor
             tau = tau_inf
 
             max_memory_steps = 10 * int(tau / dt_sim)
@@ -223,7 +215,6 @@ class InferencePerformer:
                 noise = self.rng.normal(scale=noise_std, size=(number_of_particles, dim))
 
                 acc = F_ansatz(pos_x, vel_x) + gamma_m * memory_force[:number_of_particles] + noise
-
                 vel_x += acc * dt_sim
                 pos_x += vel_x * dt_sim
 

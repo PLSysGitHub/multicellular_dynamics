@@ -5,8 +5,12 @@ class Multicellular_data:
         
         self.rng = np.random.default_rng()
         self.Data_array = Data_array
-        self.preprocess_data() # KEEEEEPP HEEEEERRREEEE
         self.N_part = self.Data_array.shape[0]
+        
+        self.preprocess_and_mirror_data() # KEEEEEPP HEEEEERRREEEE
+        
+        self.N_part_mirrored = int(self.Data_array.shape[0]*2)
+        
         self.timesteps = self.Data_array.shape[1]
         self.max_number_of_cells = self.Data_array.shape[2]
         self.deltat = deltat
@@ -14,7 +18,10 @@ class Multicellular_data:
         self.tau_inf = tau_inf
         self.factor = factor
         self.factor_divide = factor_divide
-        self.calculate_velocities()
+        
+        self.Velocity_array = self.calculate_velocities(self.Data_array)
+        self.Velocity_array_mirrored = self.calculate_velocities(self.Data_array_mirrored)
+        
         self.bootstrapp_data()
         self.calculate_position_and_velocity_differences()
         
@@ -32,12 +39,14 @@ class Multicellular_data:
             self.Velocity_array_bootstrapped[i_boot] = self.Velocity_array[i]
             
     
-    def calculate_velocities(self):
-        self.Velocity_array = np.zeros((self.N_part, self.timesteps, self.max_number_of_cells, 1))
-        for k in range(self.N_part):
+    def calculate_velocities(self, array):
+        
+        Velocity_array = np.zeros(array.shape)
+        for k in range(array.shape[0]):
             for t in range(1, self.timesteps-1):
-                self.Velocity_array[k, t, :, 0] = (self.Data_array[k, t+1, :, 0] - self.Data_array[k, t, :, 0]) / self.deltat
-        self.Velocity_array[self.Velocity_array == 0] = np.nan
+                Velocity_array[k, t, :, 0] = (array[k, t+1, :, 0] - array[k, t, :, 0]) / self.deltat
+        Velocity_array[Velocity_array== 0] = np.nan
+        return Velocity_array
     
     
     def calculate_position_and_velocity_differences(self):
@@ -53,23 +62,24 @@ class Multicellular_data:
                 self.Pairwise_relative_velocities_array[k,t,:,:,0] = velocities[:, np.newaxis] - velocities[np.newaxis, :]
     
     
-    def preprocess_data(self):
+    def preprocess_and_mirror_data(self):
         self.Data_array[self.Data_array == 0] = np.nan
         self.Data_array -= np.nanmin(self.Data_array)
-        self.Data_array = np.append(self.Data_array, -self.Data_array + np.nanmax(self.Data_array), axis=0)
-
+        
+        self.Data_array_mirrored = np.append(self.Data_array, -self.Data_array + np.nanmax(self.Data_array), axis=0)
+        
 
     def calculate_memory_effect(self):
         max_memory_steps = 10 * int(self.tau_inf / self.deltat)
         memory_kernel_values_cutoff = np.exp(-np.arange(max_memory_steps) * self.deltat / self.tau_inf)
 
-        self.memory_effect = np.zeros_like(self.Velocity_array)
+        self.memory_effect = np.zeros_like(self.Velocity_array_mirrored)
         
-        for experiment in range(self.N_part):
+        for experiment in range(self.N_part_mirrored):
             for timepoint in range(1, self.timesteps):
                 start_index = max(0, timepoint - len(memory_kernel_values_cutoff))
                 end_index = timepoint
-                velocities_slice = self.Velocity_array[experiment, start_index:end_index, :, 0]
+                velocities_slice = self.Velocity_array_mirrored[experiment, start_index:end_index, :, 0]
                 memory_kernel_slice = memory_kernel_values_cutoff[:end_index - start_index]
     
                 memory_kernel_slice = memory_kernel_slice[::-1]
@@ -84,9 +94,9 @@ class Multicellular_data:
     def process_data_windows(self):
         transformed_data = []
 
-        for exp in range(self.N_part):
+        for exp in range(self.N_part_mirrored):
             for timepoint in range(self.timesteps - 3):
-                window = self.Data_array[exp, timepoint:timepoint+4, :, 0:1]/self.factor_divide
+                window = self.Data_array_mirrored[exp, timepoint:timepoint+4, :, 0:1]/self.factor_divide
                 transformed_data.append(window)
 
         self.transformed_data_array = np.array(transformed_data)
@@ -108,10 +118,9 @@ class Multicellular_data:
 
     def process_data_windows_memory(self):
         transformed_data_mem = []
-
-        for exp in range(self.N_part):
+        for exp in range(self.N_part_mirrored):
             for timepoint in range(self.timesteps - 3):
-                window = self.memory_effect[exp, timepoint:timepoint+4, :, :]/self.factor_divide
+                window = self.memory_effect[exp, timepoint:timepoint+4, :, 0:1]/self.factor_divide
                 transformed_data_mem.append(window)
 
         self.transformed_data_mem_array = np.array(transformed_data_mem)
