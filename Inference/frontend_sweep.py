@@ -510,11 +510,13 @@ for i,cell_type in enumerate(cell_types):
                                 else:
                                     converged = True
                                     logging.info("None of the coefficients can be inferred! Saving previous model as final model.")
+                                    flag = 'not_converged'
                                     
                                                 
                             else: 
                                 converged = True
                                 logging.info("All the coefficients can be significantly inferred!")
+                                flag = 'converged'
                                 
                         
                         f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
@@ -639,7 +641,7 @@ for i,cell_type in enumerate(cell_types):
                         save_path = plot_results_directory + f'/{cell_type}/{force_type}/order_{order}'
                         mkdir(save_path)
                         
-                        plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{N_exp}_Nb_{Nb}_cell_division.png', show = True)
+                        plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{N_exp}_Nb_{Nb}_cell_division_{flag}.png', show = True)
                         
                     
                     #############################################################################################################################
@@ -652,7 +654,7 @@ for i,cell_type in enumerate(cell_types):
                         evaluation = Evaluate(Experimental_statistics, Simulation_statistics, save_path)
                         
                         # Perform the evaluation
-                        evaluation.evaluate(print_results = False, title = f'/evaluation_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{N_exp}_Nb_{Nb}.png')
+                        evaluation.evaluate(print_results = False, title = f'/evaluation_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{N_exp}_Nb_{Nb}_{flag}.png')
                         R2_dic = evaluation.r2_results
                         
                         f = open(evaluation_directory + '/evaluation_weighted_' + identifyer +".pickle",'wb')
