@@ -57,7 +57,7 @@ mode_evaluate = True
 
 single_cell_order = 1
 cell_type = 'MCF10A'
-force_type = "g(dx,dv)_poly"
+force_type = "g(dx,vij,vi)_poly"
 dim = 1
 factor_divide = 500
 

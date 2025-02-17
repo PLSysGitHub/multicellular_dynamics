@@ -2,7 +2,7 @@ import os
 import sys
 
 base_path_bram = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics2/" #change this path. DO NOT put your working directory inside the git repository
-base_path_tom = "C:/Users/tombr/Dropbox/PhD_code/Multicellular_dynamics/"
+base_path_tom = "/Users/tom/Dropbox/PhD_code/Multicellular_dynamics/"
 base_path_tom_linux = "/home/tom/Dropbox/PhD_code/Multicellular_dynamics/"
 base_path = base_path_tom
 
@@ -32,7 +32,7 @@ from pathos.multiprocessing import Pool
 
 plt.style.use('dark_background')
 
-inference_ID = 'basis_reduction_complete_v2'
+inference_ID = 'basis_reduction_complete_short_range_behavior'
 
 experimental_stats_directory = 'inference_results/experimental_statistics'
 mkdir(experimental_stats_directory)
@@ -200,41 +200,43 @@ def generate_labels(force_type, terms):
 
 
 single_cell_order = 1
-cell_types = ['MCF10A', 'MDA-MB-231']    
+cell_types = ["MCF10A"]        
 dim = 1
 factor_divide = 500
+memory = True
 
-N_particles = 7
 oversample = 30
 repeats = 30
 
-bootstrapp = True
-N_boot = 128
+N_boot = 100
     
 percentiles = np.array([95,99,100])
 n_percentiles = len(percentiles)
 
-decay = 5/factor_divide
+decay = 5
 
-all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(dx,dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vj)_poly", "g(dx,vij,vj)_poly"]
+all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly"]
 n_forces = len(all_force_types)
 
-max_order = 3
-all_orders = np.arange(1,max_order+1,2)
+all_orders = np.array([1,3])
 
-N_exp = 5
-exponentials = {1: np.array([25])/factor_divide,
-                2: np.array([15,45])/factor_divide,
-                3: np.array([15,25,45])/factor_divide,
-                4: np.array([5,15,25,45])/factor_divide,
-                5: np.array([5,15,25,45,55])/factor_divide,
-                6: np.array([5,15,25,45,55,65])/factor_divide}
-
-r0s = exponentials[N_exp]
+N_exps = np.array([1,2,3,4,5])
+exponentials = {1: np.array([15])/factor_divide,
+                2: np.array([10,25])/factor_divide,
+                3: np.array([5,15,25])/factor_divide,
+                4: np.array([5,15,25,35])/factor_divide,
+                5: np.array([5,15,25,35,45])/factor_divide,
+                6: np.array([5,15,25,35,45,55])/factor_divide}
 
 bins_v = np.arange(0, 110, 10)
 bins_v2 = np.arange(0, 110, 5)
-bins_r = np.arange(0, 112, 12)
+bins_r = np.arange(0,240,12)
+
+thresh_distance = 60
+n_cluster_thresh = 3
+thresh_flocking = 0.5
+thresh_vel = 0
+dT = 5
 
 #############################################################################################################################################################################
 #                                                                 Reduce the basis to a final inferrable basis
@@ -258,10 +260,10 @@ if cell_type == "MDA-MB-231":
     factor = 1.25
 '''
 
-Average_R2 = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles,7))
-Cummulative_information = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles))
-Cummulative_information_non_reciprocal = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles))
-All_Nbs = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles))
+Average_R2 = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles,len(N_exps),6))
+Cummulative_information = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles,len(N_exps)))
+Cummulative_information_non_reciprocal = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles,len(N_exps)))
+All_Nbs = np.zeros((len(cell_types),n_forces,len(all_orders),n_percentiles,len(N_exps)))
 
 for i,cell_type in enumerate(cell_types):
     for j,force_type in enumerate(all_force_types):
@@ -275,87 +277,87 @@ for i,cell_type in enumerate(cell_types):
                         
         for k,order in enumerate(all_orders):
             for l,percentile in enumerate(percentiles):
-
-                identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'
-                
-                f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'rb')
-                average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,Nb = pickle.load(f)
-                f.close()
-                
-                f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
-                Inference_results = pickle.load(f)
-                f.close()
-                
-                '''
-                latex_labels = generate_labels(force_type,all_terms_reduced)             
-                
-                plt.style.use('dark_background')
-                fig = plt.figure(figsize = (8,5), dpi = 200)
-                ax = fig.add_subplot(211)
-                xpos = np.arange(0,len(all_terms_reduced))
-                ax.hlines(0,-10,len(xpos)+10, color = 'white', lw = 2)
-                ax.plot(xpos, average_coefficients, '.', color = 'green', markersize = 3)
-                ax.errorbar(xpos, average_coefficients, error_coefficients, elinewidth = 1, capsize = 2, capthick = 1, ecolor = 'green', lw = 0)
-                ax.tick_params(labelsize = 15, bottom = False, labelbottom = False, length = 10, width = 2)
-                ax.set_yscale('symlog')
-                #ax.set_ylim(-10000,10000)
-                #ax.set_yticks([-10000, -100,0,100, 10000])
-                ax.set_ylabel('coefficient', fontsize = 20)
-                ax.set_xlim(-1,xpos[-1]+1)
-                ax.spines['top'].set_linewidth(2)
-                ax.spines['bottom'].set_linewidth(2)
-                ax.spines['left'].set_linewidth(2)
-                ax.spines['right'].set_linewidth(2)
-                                        
-                ax = fig.add_subplot(212)
-                xpos = np.arange(0,len(all_terms_reduced))
-                for p,x in enumerate(xpos):
-                    if average_information[2:][p]/error_information[2:][p] < 3:
-                        ax.bar(x, average_information[2:][p], color = 'red')
-                    else:
-                        ax.bar(x, average_information[2:][p], color = 'green')
-                        
-                ax.errorbar(xpos, average_information[2:], error_information[2:], elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white', lw = 0)
-                ax.tick_params(labelsize = 15, length = 10, width = 2)
-                ax.set_yscale('linear')
-                #ax.set_ylim(0,2000)
-                #ax.set_yticks([0,2000])
-                ax.set_ylabel('information', fontsize = 20)
-                ax.set_xticks(xpos)
-                ax.set_xticklabels(latex_labels)
-                ax.spines['top'].set_linewidth(2)
-                ax.spines['bottom'].set_linewidth(2)
-                ax.spines['left'].set_linewidth(2)
-                ax.spines['right'].set_linewidth(2)
-                ax.set_xlim(-1,xpos[-1]+1)
-                plt.xticks(rotation = 45)
-                
-                
-                save_path = plot_results_directory + f'/{cell_type}/{force_type}/order_{order}'
-                plt.savefig(save_path + f'/inference_fig_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{Nb}.png', bbox_inches = "tight", transparent = True, dpi = 200)
-                plt.close()
-                '''
-                
-                f = open(evaluation_directory + '/evaluation_weighted_' + identifyer +".pickle",'rb')
-                R2_dic = pickle.load(f)
-                f.close()
-
-                Average_R2[i,j,k,l,:] = np.array(list(R2_dic['With memory'].values()))
-                Cummulative_information[i,j,k,l] = np.nansum(average_information[2:])
-                
-                
-                cummulative_information_in_v = 0
-                if force_type == "g(dx,vij,vi)_poly":
+                for m,N_exp in enumerate(N_exps):
                     
-                    for q,term in enumerate(all_terms_reduced):
-                        
-                        if term[0][0]>0:
-                            cummulative_information_in_v += average_information[2:][q]
-                
-                Cummulative_information_non_reciprocal[i,j,k,l] = cummulative_information_in_v
-                All_Nbs[i,j,k,l] = Nb
+                    identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'
+                    
+                    f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'rb')
+                    average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,Nb = pickle.load(f)
+                    f.close()
+                    
+                    f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
+                    Inference_results = pickle.load(f)
+                    f.close()
+                    
+                    '''
+                    latex_labels = generate_labels(force_type,all_terms_reduced)             
+                    
+                    plt.style.use('dark_background')
+                    fig = plt.figure(figsize = (8,5), dpi = 200)
+                    ax = fig.add_subplot(211)
+                    xpos = np.arange(0,len(all_terms_reduced))
+                    ax.hlines(0,-10,len(xpos)+10, color = 'white', lw = 2)
+                    ax.plot(xpos, average_coefficients, '.', color = 'green', markersize = 3)
+                    ax.errorbar(xpos, average_coefficients, error_coefficients, elinewidth = 1, capsize = 2, capthick = 1, ecolor = 'green', lw = 0)
+                    ax.tick_params(labelsize = 15, bottom = False, labelbottom = False, length = 10, width = 2)
+                    ax.set_yscale('symlog')
+                    #ax.set_ylim(-10000,10000)
+                    #ax.set_yticks([-10000, -100,0,100, 10000])
+                    ax.set_ylabel('coefficient', fontsize = 20)
+                    ax.set_xlim(-1,xpos[-1]+1)
+                    ax.spines['top'].set_linewidth(2)
+                    ax.spines['bottom'].set_linewidth(2)
+                    ax.spines['left'].set_linewidth(2)
+                    ax.spines['right'].set_linewidth(2)
+                                            
+                    ax = fig.add_subplot(212)
+                    xpos = np.arange(0,len(all_terms_reduced))
+                    for p,x in enumerate(xpos):
+                        if average_information[2:][p]/error_information[2:][p] < 3:
+                            ax.bar(x, average_information[2:][p], color = 'red')
+                        else:
+                            ax.bar(x, average_information[2:][p], color = 'green')
+                            
+                    ax.errorbar(xpos, average_information[2:], error_information[2:], elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white', lw = 0)
+                    ax.tick_params(labelsize = 15, length = 10, width = 2)
+                    ax.set_yscale('linear')
+                    #ax.set_ylim(0,2000)
+                    #ax.set_yticks([0,2000])
+                    ax.set_ylabel('information', fontsize = 20)
+                    ax.set_xticks(xpos)
+                    ax.set_xticklabels(latex_labels)
+                    ax.spines['top'].set_linewidth(2)
+                    ax.spines['bottom'].set_linewidth(2)
+                    ax.spines['left'].set_linewidth(2)
+                    ax.spines['right'].set_linewidth(2)
+                    ax.set_xlim(-1,xpos[-1]+1)
+                    plt.xticks(rotation = 45)
+                    
+                    
+                    save_path = plot_results_directory + f'/{cell_type}/{force_type}/order_{order}'
+                    plt.savefig(save_path + f'/inference_fig_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_exp={N_exp}_N_{Nb}.png', bbox_inches = "tight", transparent = True, dpi = 200)
+                    plt.close()
 
-#%%
+                    '''
+                    f = open(evaluation_directory + '/evaluation_weighted_' + identifyer +".pickle",'rb')
+                    R2_dic = pickle.load(f)
+                    f.close()
+    
+                    Average_R2[i,j,k,l,m,:] = np.array(list(R2_dic['Sim'].values()))
+                    Cummulative_information[i,j,k,l,m] = np.nansum(average_information[2:])
+                    
+                    
+                    cummulative_information_in_v = 0
+                    if force_type == "g(dx,vij,vi)_poly":
+                        
+                        for q,term in enumerate(all_terms_reduced):
+                            
+                            if term[0][0]>0:
+                                cummulative_information_in_v += average_information[2:][q]
+                    
+                    Cummulative_information_non_reciprocal[i,j,k,l,m] = cummulative_information_in_v
+                    All_Nbs[i,j,k,l,m] = Nb
+
 
 def generate_labels_forces(force_type):
             
@@ -400,7 +402,7 @@ fig = plt.figure(figsize = (16,6), dpi = 300)
 colors_forces = ['#8acd34', '#c3f18b', '#59b1fb', '#f1bb8b', '#f18bd1', '#b32dff', '#8beef1', '#cd3477', '#34cda6', '#fbd459', '#ff9191']
 
 
-ax = fig.add_subplot(121)
+ax = fig.add_subplot(111)
 x = 1
 all_labels = []
 x_positions = []
@@ -408,27 +410,33 @@ x_positions = []
 i = 0
 cell_type = 'MCF10A'
 
+line_positions = []
+
 for j,force_type in enumerate(all_force_types):
     all_xs = []
     
     for k,order in enumerate(all_orders):
         for l,percentile in enumerate(percentiles):
-            all_xs.append(x)
-            
-            R2 = (Average_R2[i,j,k,l,1] + Average_R2[i,j,k,l,3] + Average_R2[i,j,k,l,5])/3
-            Cumm_information = Cummulative_information[i,j,k,l]
-            max_info = np.max(Cummulative_information[i])
-            
-            ax.bar(x, R2, color = colors_forces[j])
-            ax.text(x-0.05, -0.23, '$N_b = $'+str(int(All_Nbs[i,j,k,l])), fontsize = 10, color = 'white', rotation = 90)
+            for m,N_exp in enumerate(N_exps):
+                all_xs.append(x)
                 
-            x += 1
+                R2 = (Average_R2[i,j,k,l,m,1] + Average_R2[i,j,k,l,m,4] + Average_R2[i,j,k,l,m,5])/3
+                Cumm_information = Cummulative_information[i,j,k,l,m]
+                max_info = np.max(Cummulative_information[i])
+                
+                ax.bar(x, R2, color = colors_forces[j])
+                #ax.text(x-0.05, -0.23, '$N_b = $'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 10, color = 'white', rotation = 90)
+                ax.text(x-0.05, -0.27, f'o={order}_p_{percentile}_N={N_exp}_'+'$N_b = $'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 4, color = 'white', rotation = 90)
+                
+                x += 1
+    
+    line_positions.append(x)
                             
     x_positions.append(np.nanmean(np.array(all_xs)))
     all_labels.append(generate_labels_forces(force_type))
         
         
-ax.tick_params(labelsize = 15, length = 10, width = 2, bottom = False, labelbottom = False)
+ax.tick_params(labelsize = 10, length = 10, width = 2, bottom = False, labelbottom = False)
 ax.set_yscale('linear')
 ax.set_ylabel('average $R^2$', fontsize = 20)
 ax.set_ylim(-0.1,1)
@@ -442,12 +450,13 @@ ax.set_xlim(0.45,x-0.45)
 n = 0
 i = 0
 for j,force_type in enumerate(all_force_types):
-    if n != 0:
-        ax.vlines(x_positions[n]-3, -1, 1, color = 'white', lw = 1, linestyle = '--')
-    ax.text(x_positions[n]-0.05, 1.1, all_labels[n], fontsize = 10, color = colors_forces[j], rotation = 90)
+    ax.text(x_positions[n]-8, 1.02, all_labels[n], fontsize = 10, color = colors_forces[j], rotation = 0)
     n += 1
+    
+for x in line_positions:
+    ax.vlines(x-0.5, -1, 1, color = 'white', lw = 1, linestyle = '--')
         
-ax.text(10, 1.3, 'MCF10A', fontsize = 15)
+ax.set_title(f'{cell_type}', fontsize = 15, y = 1.15)
 
 #ax.plot([25,27],[0.85,0.85], lw = 1, color = 'white')
 #ax.plot([28,30],[0.85,0.85], lw = 1, color = 'white')
@@ -458,64 +467,12 @@ ax.text(10, 1.3, 'MCF10A', fontsize = 15)
 #ax.text(25.75, 0.5, '99th percentile', fontsize = 6, rotation = 90, color = 'red')
 #ax.text(26.75, 0.5, '100th percentile', fontsize = 6, rotation = 90, color = 'red')
 
+plt.savefig(f'R2_summary_fig_{cell_type}.png', bbox_inches = "tight", transparent = True, dpi = 200)
+#plt.show()
+plt.close()  
 
 
-ax = fig.add_subplot(122)
-x = 1
-all_labels = []
-x_positions = []
-
-cell_type = 'MDA-MB-231'
-i = 1
-for j,force_type in enumerate(all_force_types):
-    all_xs = []
     
-    for k,order in enumerate(all_orders):
-        for l,percentile in enumerate(percentiles):
-            all_xs.append(x)
-            
-            R2 = (Average_R2[i,j,k,l,1] + Average_R2[i,j,k,l,3] + Average_R2[i,j,k,l,5])/3
-            Cumm_information = Cummulative_information[i,j,k,l]
-            max_info = np.max(Cummulative_information[i])
-            
-            ax.bar(x, R2, color = colors_forces[j])
-            ax.text(x-0.05, -0.23, '$N_b = $'+str(int(All_Nbs[i,j,k,l])), fontsize = 10, color = 'white', rotation = 90)
-                                
-            x += 1
-                            
-    x_positions.append(np.nanmean(np.array(all_xs)))
-    all_labels.append(generate_labels_forces(force_type))
-        
-        
-ax.tick_params(labelsize = 15, length = 10, width = 2, bottom = False, labelbottom = False, left = False, labelleft = False)
-ax.set_yscale('linear')
-#ax.set_ylabel('average $R^2$', fontsize = 20)
-ax.set_ylim(-0.1,1)
-ax.spines['top'].set_linewidth(2)
-ax.spines['bottom'].set_linewidth(2)
-ax.spines['left'].set_linewidth(2)
-ax.spines['right'].set_linewidth(2)     
-ax.hlines(0,-1,x+1, color = 'white', lw = 2)
-ax.set_xlim(0.45,x-0.45)
-
-
-n = 0
-i = 1
-for j,force_type in enumerate(all_force_types):
-    if n != 0:
-        ax.vlines(x_positions[n]-3, -1, 1, color = 'white', lw = 1, linestyle = '--')
-    ax.text(x_positions[n]-0.05, 1.1, all_labels[n], fontsize = 10, color = colors_forces[j], rotation = 90)
-    n += 1
-        
-ax.text(8, 1.3, 'MDA-MB-231', fontsize = 15)
-
-plt.subplots_adjust(wspace = 0.05)
- 
-plt.savefig('R2_summary_fig.png', bbox_inches = "tight", transparent = True, dpi = 200)
-plt.show()
-plt.close()   
-                
-                
                 
                 
                 

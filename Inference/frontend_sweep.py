@@ -309,7 +309,7 @@ def load_statistics(path, N_boot):
 
 
 single_cell_order = 1
-cell_types = ["MCF10A", "MDA-MB-231"]        
+cell_types = ["MDA-MB-231"]        
 dim = 1
 factor_divide = 500
 memory = True
@@ -473,6 +473,7 @@ for i,cell_type in enumerate(cell_types):
                             logging.info(f"Inferring for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, {percentile}, {count}")
                             
                             kernels_2 = compute_kernels(force_type, all_terms_reduced, all_kernel_functions)
+
                             identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'
                             mode_simulate = False
                             tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, 
@@ -493,21 +494,28 @@ for i,cell_type in enumerate(cell_types):
                             average_boundary = np.nanmean(np.array([data[i][3] for i in range(N_boot)]), axis = 0)
                             average_single_cell = np.nanmean(np.array([data[i][4] for i in range(N_boot)]), axis = 0)
                             
+                            Nb = len(kernels_2)
+                            f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'wb')
+                            pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,len(kernels_2)], f)
+                            f.close()
+                            
                             if np.min(signal_to_noise_coefficients)<3:
                                 min_index = np.argmin(signal_to_noise_coefficients)
                                 removed_term = all_terms_reduced.pop(min_index)
                                 logging.info(rf"Not converged yet, removed the term {str(removed_term)} with uncertainty of {signal_to_noise_coefficients[min_index]} sigma")
                                 count += 1
+                                
+                                if len(all_terms_reduced) > 0:
+                                    continue
+                                else:
+                                    converged = True
+                                    logging.info("None of the coefficients can be inferred! Saving previous model as final model.")
+                                    
                                                 
                             else: 
                                 converged = True
                                 logging.info("All the coefficients can be significantly inferred!")
                                 
-                                Nb = len(kernels_2)
-                                f = open(inferred_model_directory + '/final_reduced_inference_results_' + identifyer+".pickle",'wb')
-                                pickle.dump([average_coefficients,error_coefficients,average_information,error_information,average_boundary,average_single_cell,all_terms_reduced,len(kernels_2)], f)
-                                f.close()
-                        
                         
                         f = open(inferred_model_directory + '/inference_results_' + identifyer +".pickle",'rb')
                         inference_results = pickle.load(f)
@@ -631,7 +639,7 @@ for i,cell_type in enumerate(cell_types):
                         save_path = plot_results_directory + f'/{cell_type}/{force_type}/order_{order}'
                         mkdir(save_path)
                         
-                        plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{Nb}_cell_division.png', show = True)
+                        plotter.plot_summary_fig(force_type, save_path+f'/summary_fig_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{N_exp}_Nb_{Nb}_cell_division.png', show = True)
                         
                     
                     #############################################################################################################################
@@ -644,7 +652,7 @@ for i,cell_type in enumerate(cell_types):
                         evaluation = Evaluate(Experimental_statistics, Simulation_statistics, save_path)
                         
                         # Perform the evaluation
-                        evaluation.evaluate(print_results = False, title = f'/evaluation_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{Nb}.png')
+                        evaluation.evaluate(print_results = False, title = f'/evaluation_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_{N_exp}_Nb_{Nb}.png')
                         R2_dic = evaluation.r2_results
                         
                         f = open(evaluation_directory + '/evaluation_weighted_' + identifyer +".pickle",'wb')
