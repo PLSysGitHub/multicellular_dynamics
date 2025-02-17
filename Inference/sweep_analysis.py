@@ -397,7 +397,7 @@ def generate_labels_forces(force_type):
     return label
 
            
-fig = plt.figure(figsize = (16,6), dpi = 300)
+fig = plt.figure(figsize = (16,6), dpi = 600)
 
 colors_forces = ['#8acd34', '#c3f18b', '#59b1fb', '#f1bb8b', '#f18bd1', '#b32dff', '#8beef1', '#cd3477', '#34cda6', '#fbd459', '#ff9191']
 
@@ -420,13 +420,13 @@ for j,force_type in enumerate(all_force_types):
             for m,N_exp in enumerate(N_exps):
                 all_xs.append(x)
                 
-                R2 = (Average_R2[i,j,k,l,m,1] + Average_R2[i,j,k,l,m,4] + Average_R2[i,j,k,l,m,5])/3
+                R2 = (Average_R2[i,j,k,l,m,1] + Average_R2[i,j,k,l,m,2] + Average_R2[i,j,k,l,m,4] + Average_R2[i,j,k,l,m,5])/4
                 Cumm_information = Cummulative_information[i,j,k,l,m]
                 max_info = np.max(Cummulative_information[i])
                 
-                ax.bar(x, R2, color = colors_forces[j])
+                ax.bar(x, R2, color = colors_forces[j], width = 0.75)
                 #ax.text(x-0.05, -0.23, '$N_b = $'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 10, color = 'white', rotation = 90)
-                ax.text(x-0.05, -0.27, f'o={order}_p_{percentile}_N={N_exp}_'+'$N_b = $'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 4, color = 'white', rotation = 90)
+                ax.text(x-0.05, -1.3, f'o={order} p={percentile} N={N_exp} '+'$N_b=$'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 4, color = 'white', rotation = 90)
                 
                 x += 1
     
@@ -439,7 +439,7 @@ for j,force_type in enumerate(all_force_types):
 ax.tick_params(labelsize = 10, length = 10, width = 2, bottom = False, labelbottom = False)
 ax.set_yscale('linear')
 ax.set_ylabel('average $R^2$', fontsize = 20)
-ax.set_ylim(-0.1,1)
+ax.set_ylim(-1,1)
 ax.spines['top'].set_linewidth(2)
 ax.spines['bottom'].set_linewidth(2)
 ax.spines['left'].set_linewidth(2)
