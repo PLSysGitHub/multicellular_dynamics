@@ -112,7 +112,7 @@ all_kernel_functions = [kernel_function_poly_dx, kernel_function_poly_v, kernel_
    
 def partial_inference_simulation(iteration):
         
-    iteration, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, memory = tasks[iteration]
+    iteration, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory = tasks[iteration]
     
     data_path = f"experimental_data/lanes_{cell_type}/Data_full.npy"
     Data_full_exp = np.load(data_path)
@@ -183,7 +183,7 @@ def partial_inference_simulation(iteration):
     if mode_simulate:
     
         # Simulation of inferred dynamics
-        Data_array_sim, time_sim, time_sim_oversampled = Inference.perform_simulations(N_particles, oversample, repeats, factor_divide, rate)
+        Data_array_sim, time_sim, time_sim_oversampled = Inference.perform_simulations(N_particles, oversample, repeats, factor_divide, rate, N_max)
         Data_array_sim_oversampled = Data_array_sim[:,::oversample]*factor_divide
         
         Data_sim = Multicellular_data(Data_array_sim_oversampled, Inference.dt_sim*oversample, tau_inf, factor, factor_divide)
@@ -325,6 +325,7 @@ n_percentiles = len(percentiles)
 decay = 5
 
 all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly"]
+#all_force_types = ["g(vij,vi)_poly"]
 n_forces = len(all_force_types)
 
 all_orders = np.array([1,3])
@@ -337,6 +338,8 @@ exponentials = {1: np.array([15])/factor_divide,
                 5: np.array([5,15,25,35,45])/factor_divide,
                 6: np.array([5,15,25,35,45,55])/factor_divide}
 
+
+# If changes are done to these parameters, the experimental statistics need to be recalculated
 bins_v = np.arange(0, 110, 10)
 bins_v2 = np.arange(0, 110, 5)
 bins_r = np.arange(0,240,12)
@@ -347,13 +350,11 @@ thresh_flocking = 0.5
 thresh_vel = 0
 dT = 5
 
-mode_calculate_experimental_statistics = True
+mode_calculate_experimental_statistics = False
 mode_resimulate = True
 mode_evaluate = True
 mode_plotting = True
-mode_infer = True
-
-#print('All candidate models have been reduced to a final set of basis functions. Starting the evaluation of the model now ...')
+mode_infer = False
 
 for i,cell_type in enumerate(cell_types):
     for l,percentile in enumerate(percentiles):
@@ -362,12 +363,14 @@ for i,cell_type in enumerate(cell_types):
             tau_inf = 0.5
             factor = 2.5
             N_particles = 4
+            N_max = 14
             rate = 0.013
         elif cell_type == "MDA-MB-231":
             tau_inf = 1
             factor = 1.25
             N_particles = 3
-            rate = 0.018
+            N_max = 10
+            rate = 0.016
         elif cell_type == "HT1080":
             tau_inf = 0.5
             factor = 0
@@ -477,7 +480,7 @@ for i,cell_type in enumerate(cell_types):
                             identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}'
                             mode_simulate = False
                             tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, 
-                                      bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, memory) for i in range(N_boot)]
+                                      bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory) for i in range(N_boot)]
         
                             with Pool(processes=N_boot) as p:
                                 p.map(partial_inference_simulation, np.arange(N_boot))
@@ -553,13 +556,19 @@ for i,cell_type in enumerate(cell_types):
                     #                                         Perform inference and simulations for the final reduced model
                     #############################################################################################################################
                     
+                    try:
+                        flag
+                    except NameError:
+                        flag = 'resimulate' 
+    
                     if mode_resimulate:
+                        
                         
                         logging.info(f"Now starting the inference and simulation for the final model for order {order}, N_exp {N_exp}, {force_type}, {cell_type}, and {percentile}!")
                         
                         mode_simulate = True
                         tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats,
-                                  bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, memory) for i in range(N_boot)]
+                                  bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory) for i in range(N_boot)]
         
                         with Pool(processes=N_boot) as p:
                             p.map(partial_inference_simulation, np.arange(N_boot))

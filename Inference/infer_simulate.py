@@ -41,14 +41,14 @@ class InferencePerformer:
         self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef = self.extract_coefficients(self.F_coefficients, self.basis['kernels_cohesion'], self.basis['kernels_alignment'])
         self.inference_results = [self.dim, self.order, self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef, self.D_coefficients]
     
-    def perform_simulations(self, N_particles, oversample, repeats, factor_divide, rate):
+    def perform_simulations(self, N_particles, oversample, repeats, factor_divide, rate, N_max):
         
         self.dt_sim = self.deltat / oversample  # Time step size
         N_steps = self.timesteps * oversample  # Number of time steps
         noise_std = np.sqrt(2 * self.D_coefficients[0][0]) * (1 / np.sqrt(self.dt_sim))  # Standard deviation of the noise
                         
         #self.Data_array_sim_mem, self.Velocity_array_sim_mem, succes_mem = self.simulate_cells(self.F_ansatz_mem, 1, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide)
-        self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate)
+        self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate, N_max)
         
         self.time_sim = np.arange(0,N_steps)*self.dt_sim
         self.time_sim_oversampled = np.arange(0,self.timesteps)*self.deltat
@@ -170,15 +170,13 @@ class InferencePerformer:
         return pos_stat_list, v_stat_list, True
     
     
-    def simulate_cells_cell_division(self, F_ansatz, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide, rate = 0.016):
-        
-        N_max = 25
+    def simulate_cells_cell_division(self, F_ansatz, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide, rate = 0.016, N_max = 10):
         
         v_stat_list = np.zeros((repeats, N, N_max, dim))
         pos_stat_list = np.zeros((repeats, N, N_max, dim))
         
-        
-        for repeat in range(repeats):
+        count = 0
+        while count < repeats:
 
             gamma_m = factor
             tau = tau_inf
@@ -238,14 +236,10 @@ class InferencePerformer:
             
             # Check if cells escaped
             if np.max(np.abs(pos_x))<1000:
-                v_stat_list[repeat] = vel_x_list
-                pos_stat_list[repeat] = pos_x_list
+                v_stat_list[count] = vel_x_list
+                pos_stat_list[count] = pos_x_list
+                count += 1
                 
-            # Abort if they did   
-            else:
-                v_stat_list[repeat] = vel_x_list
-                pos_stat_list[repeat] = pos_x_list
-                return pos_stat_list, v_stat_list, False
         
         pos_stat_list[pos_stat_list == 0] = np.nan
         v_stat_list[v_stat_list == 0] = np.nan

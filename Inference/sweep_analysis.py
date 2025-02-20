@@ -200,7 +200,7 @@ def generate_labels(force_type, terms):
 
 
 single_cell_order = 1
-cell_types = ["MCF10A"]        
+cell_types = ["MCF10A", "MDA-MB-231"]        
 dim = 1
 factor_divide = 500
 memory = True
@@ -396,80 +396,78 @@ def generate_labels_forces(force_type):
                 
     return label
 
-           
-fig = plt.figure(figsize = (16,6), dpi = 600)
+          
 
 colors_forces = ['#8acd34', '#c3f18b', '#59b1fb', '#f1bb8b', '#f18bd1', '#b32dff', '#8beef1', '#cd3477', '#34cda6', '#fbd459', '#ff9191']
 
+for i,cell_type in enumerate(cell_types):
 
-ax = fig.add_subplot(111)
-x = 1
-all_labels = []
-x_positions = []
-
-i = 0
-cell_type = 'MCF10A'
-
-line_positions = []
-
-for j,force_type in enumerate(all_force_types):
-    all_xs = []
+    fig = plt.figure(figsize = (16,6), dpi = 600)
+    ax = fig.add_subplot(111)
+    x = 1
+    all_labels = []
+    x_positions = []
     
-    for k,order in enumerate(all_orders):
-        for l,percentile in enumerate(percentiles):
-            for m,N_exp in enumerate(N_exps):
-                all_xs.append(x)
-                
-                R2 = (Average_R2[i,j,k,l,m,1] + Average_R2[i,j,k,l,m,2] + Average_R2[i,j,k,l,m,4] + Average_R2[i,j,k,l,m,5])/4
-                Cumm_information = Cummulative_information[i,j,k,l,m]
-                max_info = np.max(Cummulative_information[i])
-                
-                ax.bar(x, R2, color = colors_forces[j], width = 0.75)
-                #ax.text(x-0.05, -0.23, '$N_b = $'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 10, color = 'white', rotation = 90)
-                ax.text(x-0.05, -1.3, f'o={order} p={percentile} N={N_exp} '+'$N_b=$'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 4, color = 'white', rotation = 90)
-                
-                x += 1
+    line_positions = []
     
-    line_positions.append(x)
-                            
-    x_positions.append(np.nanmean(np.array(all_xs)))
-    all_labels.append(generate_labels_forces(force_type))
+    for j,force_type in enumerate(all_force_types):
+        all_xs = []
         
+        for k,order in enumerate(all_orders):
+            for l,percentile in enumerate(percentiles):
+                for m,N_exp in enumerate(N_exps):
+                    all_xs.append(x)
+                    
+                    R2 = (Average_R2[i,j,k,l,m,1] + Average_R2[i,j,k,l,m,2] + Average_R2[i,j,k,l,m,4] + Average_R2[i,j,k,l,m,5])/4
+                    Cumm_information = Cummulative_information[i,j,k,l,m]
+                    max_info = np.max(Cummulative_information[i])
+                    
+                    ax.bar(x, R2, color = colors_forces[j], width = 0.75)
+                    #ax.text(x-0.05, -0.23, '$N_b = $'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 10, color = 'white', rotation = 90)
+                    ax.text(x-0.05, -1.3, f'o={order} p={percentile} N={N_exp} '+'$N_b=$'+str(int(All_Nbs[i,j,k,l,m])), fontsize = 4, color = 'white', rotation = 90)
+                    
+                    x += 1
         
-ax.tick_params(labelsize = 10, length = 10, width = 2, bottom = False, labelbottom = False)
-ax.set_yscale('linear')
-ax.set_ylabel('average $R^2$', fontsize = 20)
-ax.set_ylim(-1,1)
-ax.spines['top'].set_linewidth(2)
-ax.spines['bottom'].set_linewidth(2)
-ax.spines['left'].set_linewidth(2)
-ax.spines['right'].set_linewidth(2)     
-ax.hlines(0,-1,x+1, color = 'white', lw = 2)
-ax.set_xlim(0.45,x-0.45)
-
-n = 0
-i = 0
-for j,force_type in enumerate(all_force_types):
-    ax.text(x_positions[n]-8, 1.02, all_labels[n], fontsize = 10, color = colors_forces[j], rotation = 0)
-    n += 1
+        line_positions.append(x)
+                                
+        x_positions.append(np.nanmean(np.array(all_xs)))
+        all_labels.append(generate_labels_forces(force_type))
+            
+            
+    ax.tick_params(labelsize = 10, length = 10, width = 2, bottom = False, labelbottom = False)
+    ax.set_yscale('linear')
+    ax.set_ylabel('average $R^2$', fontsize = 20)
+    ax.set_ylim(-1,1)
+    ax.spines['top'].set_linewidth(2)
+    ax.spines['bottom'].set_linewidth(2)
+    ax.spines['left'].set_linewidth(2)
+    ax.spines['right'].set_linewidth(2)     
+    ax.hlines(0,-1,x+1, color = 'white', lw = 2)
+    ax.set_xlim(0.45,x-0.45)
     
-for x in line_positions:
-    ax.vlines(x-0.5, -1, 1, color = 'white', lw = 1, linestyle = '--')
+    n = 0
+    i = 0
+    for j,force_type in enumerate(all_force_types):
+        ax.text(x_positions[n]-8, 1.05, all_labels[n], fontsize = 10, color = colors_forces[j], rotation = 0)
+        n += 1
         
-ax.set_title(f'{cell_type}', fontsize = 15, y = 1.15)
-
-#ax.plot([25,27],[0.85,0.85], lw = 1, color = 'white')
-#ax.plot([28,30],[0.85,0.85], lw = 1, color = 'white')
-#ax.text(25.5, 0.87, '1st order', fontsize = 8, rotation = 90)
-#ax.text(28.5, 0.87, '3rd order', fontsize = 8, rotation = 90)
-
-#ax.text(24.75, 0.5, '95th percentile', fontsize = 6, rotation = 90, color = 'red')
-#ax.text(25.75, 0.5, '99th percentile', fontsize = 6, rotation = 90, color = 'red')
-#ax.text(26.75, 0.5, '100th percentile', fontsize = 6, rotation = 90, color = 'red')
-
-plt.savefig(f'R2_summary_fig_{cell_type}.png', bbox_inches = "tight", transparent = True, dpi = 200)
-#plt.show()
-plt.close()  
+    for x in line_positions:
+        ax.vlines(x-0.5, -1, 1, color = 'white', lw = 1, linestyle = '--')
+            
+    ax.set_title(f'{cell_type}', fontsize = 15, y = 1.15)
+    
+    #ax.plot([25,27],[0.85,0.85], lw = 1, color = 'white')
+    #ax.plot([28,30],[0.85,0.85], lw = 1, color = 'white')
+    #ax.text(25.5, 0.87, '1st order', fontsize = 8, rotation = 90)
+    #ax.text(28.5, 0.87, '3rd order', fontsize = 8, rotation = 90)
+    
+    #ax.text(24.75, 0.5, '95th percentile', fontsize = 6, rotation = 90, color = 'red')
+    #ax.text(25.75, 0.5, '99th percentile', fontsize = 6, rotation = 90, color = 'red')
+    #ax.text(26.75, 0.5, '100th percentile', fontsize = 6, rotation = 90, color = 'red')
+    
+    plt.savefig(f'R2_summary_fig_{cell_type}.png', bbox_inches = "tight", transparent = True, dpi = 200)
+    #plt.show()
+    plt.close()  
 
 
     
