@@ -80,6 +80,8 @@ def basis_selector(basis,data):
             funcs = twocell_general_basis_dx(basis['functions_single'], basis['boundary'], basis['kernels_alignment'], data.d)
             
 
+        elif basis['type'] == "constant_noise_dx":
+            funcs = twocell_general_basis_dx_noise(basis['kernels'], data.d)
             
             
             
@@ -189,6 +191,16 @@ def velocity_symmetric_1D_gen_order(order):
 def velocity_symmetric_1D_first_order():
     # Group all coefficients together
     return lambda X,V : np.array([[v[0]] for v in V])
+
+
+def velocity_symmetric_1D_first_order_noise():
+    # Group all coefficients together
+    return lambda X,V : np.array([[1, np.abs(v[0])] for v in V])
+
+
+def constant_noise_dx():
+    # Group all coefficients together
+    return lambda X,V : np.array([[1] for v in V])
 
 
 def velocity_symmetric_1D_zeroth_order():
@@ -1147,6 +1159,32 @@ def interaction_basis(order_single,order_int,dim):
     return lambda X,V :  np.array([ v for v in poly_single(X,V).T ]+[ v for v in pair_int(X,V).T ] ).T 
 
 
+
+
+def twocell_general_basis_dx_noise(kernels,dim):
+    # A basis adapted to 2D self-propelled particles without alignment
+
+    def interaction(X):
+        # X is a Nparticles x dim - shaped array.
+        Nparticles = X.shape[0]
+        Xij = -X + X[:,None]
+        np.einsum('iij->ij',Xij)[...] = 10000
+
+        g_Rij = np.array([ f(Xij) for f in kernels ])
+        # Combine the kernel index f and the spatial index m into a
+        # single function index a:
+        f = np.einsum('fijm->fim',g_Rij)
+        return np.einsum('fim->ifm', f).reshape((Nparticles, dim*len(kernels)))
+    
+    def constant_noise(X):
+        Nparticles = X.shape[0]
+        return np.ones((Nparticles, dim))
+        
+    
+    
+    funcs = lambda X,V :  np.array([v for v in constant_noise(X).T]+[ v for v in interaction(X).T ] ).T
+
+    return funcs
 
 
  

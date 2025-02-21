@@ -8,7 +8,7 @@ from StochasticInertialForceInference import StochasticInertialForceInference
 from StochasticInertialForceInference import StochasticTrajectoryData
 
 class InferencePerformer:
-    def __init__(self, Multicellular_data, basis, order, dim, bootstrapped, memory):
+    def __init__(self, Multicellular_data, basis, order, dim, bootstrapped, memory, noise_basis = None):
         
         if not bootstrapped:
             self.processed_data = Multicellular_data.processed_data
@@ -29,14 +29,15 @@ class InferencePerformer:
         self.tau_inf = Multicellular_data.tau_inf
         self.rng = np.random.default_rng()
         self.memory = memory
+        self.noise_basis = noise_basis
         
     def perform_inference(self):
         # Perform the inference for memory and without memory effects
         
         if self.memory:
-            self.F_ansatz, self.F_coefficients, self.D_coefficients, self.partial_information = self.ULI_memory(self.processed_data, self.T_data, self.processed_data_mem)
+            self.F_ansatz, self.F_coefficients, self.D_coefficients, self.partial_information,  self.D_ansatz, self.D_average  = self.ULI_memory(self.processed_data, self.T_data, self.processed_data_mem)
         else:
-            self.F_ansatz, self.F_coefficients, self.D_coefficients, self.partial_information = self.ULI_no_memory(self.processed_data, self.T_data, self.processed_data_mem_zero)
+            self.F_ansatz, self.F_coefficients, self.D_coefficients, self.partial_information = self.ULI_no_memory(self.processed_data, self.T_data, self.processed_data_mem_zero, D_ansatz = self.D_ansatz)
         
         self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef = self.extract_coefficients(self.F_coefficients, self.basis['kernels_cohesion'], self.basis['kernels_alignment'])
         self.inference_results = [self.dim, self.order, self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef, self.D_coefficients]
@@ -45,11 +46,16 @@ class InferencePerformer:
         
         self.dt_sim = self.deltat / oversample  # Time step size
         N_steps = self.timesteps * oversample  # Number of time steps
-        noise_std = np.sqrt(2 * self.D_coefficients[0][0]) * (1 / np.sqrt(self.dt_sim))  # Standard deviation of the noise
-                        
-        #self.Data_array_sim_mem, self.Velocity_array_sim_mem, succes_mem = self.simulate_cells(self.F_ansatz_mem, 1, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide)
-        self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate, N_max)
         
+
+        if self.D_ansatz == None:
+            noise_std = np.sqrt(2 * self.D_coefficients[0][0]) * (1 / np.sqrt(self.dt_sim))  # Standard deviation of the noise
+            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate)
+        
+        else:
+            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, None, factor_divide, rate, D_ansatz = self.D_ansatz)
+
+
         self.time_sim = np.arange(0,N_steps)*self.dt_sim
         self.time_sim_oversampled = np.arange(0,self.timesteps)*self.deltat
         
@@ -60,16 +66,26 @@ class InferencePerformer:
         ULI_data_mem = StochasticTrajectoryData(processed_data, T_data, V_mem=processed_data_mem, trajectory_type='multiple', twoparticlemode=False)
         S2_mem = StochasticInertialForceInference(ULI_data_mem)
         S2_mem.compute_current(self.basis)
-        S2_mem.compute_diffusion(method='noisy')
+        S2_mem.compute_diffusion(basis = self.noise_basis, method='noisy')
         S2_mem.compute_force()
         S2_mem.compute_force_error()
         
         F_ansatz_mem = S2_mem.F_ansatz
         F_coefficients_mem = S2_mem.F_coefficients
-        D_coefficients_mem = S2_mem.D_average
+        
+        if self.noise_basis == None:
+            D_coefficients_mem = S2_mem.D_average
+            D_ansatz = None
+            D_average = S2_mem.D_average
+
+        else:
+            D_coefficients_mem = S2_mem.D_coefficients
+            D_ansatz = S2_mem.D_ansatz
+            D_average = S2_mem.D_average
+            
         partial_information = S2_mem.partial_information
         
-        return F_ansatz_mem, F_coefficients_mem, D_coefficients_mem, partial_information
+        return F_ansatz_mem, F_coefficients_mem, D_coefficients_mem, partial_information, D_ansatz, D_average
     
     
     def ULI_no_memory(self, processed_data, T_data, processed_data_mem_zero):
@@ -170,10 +186,12 @@ class InferencePerformer:
         return pos_stat_list, v_stat_list, True
     
     
-    def simulate_cells_cell_division(self, F_ansatz, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide, rate = 0.016, N_max = 10):
+    def simulate_cells_cell_division(self, F_ansatz, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide, rate = 0.016, N_max = 10, D_ansatz = None):
+        
         
         v_stat_list = np.zeros((repeats, N, N_max, dim))
         pos_stat_list = np.zeros((repeats, N, N_max, dim))
+        
         
         count = 0
         while count < repeats:
@@ -209,10 +227,16 @@ class InferencePerformer:
                     memory_effect_range = memory_kernel_values_cutoff
 
                 memory_force = np.sum(v_memory_list[i-len(memory_effect_range):i][::-1] * memory_effect_range[:, None, None] * dt_sim, axis=0)
-
-                noise = self.rng.normal(scale=noise_std, size=(number_of_particles, dim))
+                
+                if D_ansatz == None:
+                    noise = self.rng.normal(scale=noise_std, size=(number_of_particles, dim))
+                else:
+                    noise_std = np.sqrt(2*D_ansatz(pos_x, vel_x)[0]) * (1 / np.sqrt(self.dt_sim))
+                    noise = self.rng.normal(scale=noise_std, size=(number_of_particles, dim))
+                    #print(noise)
 
                 acc = F_ansatz(pos_x, vel_x) + gamma_m * memory_force[:number_of_particles] + noise
+
                 vel_x += acc * dt_sim
                 pos_x += vel_x * dt_sim
 

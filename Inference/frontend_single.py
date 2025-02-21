@@ -3,9 +3,9 @@ import sys
 import time
 import time
 
-base_path_bram = "/Users/bramhoogland/Documents/GitHub/multicellular_dynamics2/" #change this path. DO NOT put your working directory inside the git repository
+base_path_bram = "/Users/bramhoogland/Documents/PhD/MulticellularDynamics/multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
 base_path_tom = "/Users/tom/Dropbox/PhD_code/Multicellular_dynamics/"
-base_path = base_path_tom
+base_path = base_path_bram
 
 os.chdir(base_path)
 path_to_rep =  base_path + 'multicellular_dynamics/Inference'
