@@ -120,7 +120,16 @@ def generate_labels(force_type, terms):
         
         label = ""  
         
-        if force_type == "g(dx,vij,vi)_poly":
+        if force_type == "g(dx,vi,vj)_poly":
+            i, j, k = term[0]
+            if k > 0:
+                label += "$\\Delta x$" if k == 1 else f"$\\Delta x^{k}$"
+            if j > 0:
+                label += " $v_{{i}}$" if i == 1 else f" $v_{{i}}^{i}$" if label else f"$v_{{i}}^{i}$"
+            if i > 0:
+                label += " $v_{{j}}$" if i == 1 else f" $v_{{j}}^{i}$" if label else f"$v_{{j}}^{i}$"
+                
+        elif force_type == "g(dx,vij,vi)_poly":
             i, j, k = term[0]
             if k > 0:
                 label += "$\\Delta x$" if k == 1 else f"$\\Delta x^{k}$"
@@ -138,6 +147,13 @@ def generate_labels(force_type, terms):
             if i > 0:
                 label += " $v_{{i}}$" if i == 1 else f" $v_{{j}}^{i}$" if label else f"$v_{{j}}^{i}$"
                 
+        elif force_type == "g(vi,vj)_poly":
+            i, j = term[0]
+            if j > 0:
+                label += " $v_{{i}}$" if i == 1 else f" $v_{{i}}^{j}$" if label else f"$v_{{i}}^{j}$"
+            if i > 0:
+                label += " $v_{{j}}$" if i == 1 else f" $v_{{j}}^{i}$" if label else f"$v_{{j}}^{i}$"
+        
         elif force_type == "g(vij,vi)_poly":
             i, j = term[0]
             if j > 0:
@@ -360,12 +376,18 @@ for i,cell_type in enumerate(cell_types):
 
 
 def generate_labels_forces(force_type):
-            
-    if force_type == "g(dx,vij,vi)_poly":
+    
+    if force_type == "g(dx,vi,vj)_poly":
+        label = "$G(\Delta x, v_i v_{j})$"
+        
+    elif force_type == "g(dx,vij,vi)_poly":
         label = "$G(\Delta x, \Delta v, v_{i})$"
                 
     elif force_type == "g(dx,vij,vj)_poly":
         label = "$G(\Delta x, \Delta v, v_{j})$"
+    
+    elif force_type == "g(vi,vj)_poly":
+        label = "$G(|\Delta x|, v_i, v_{j})$"
         
     elif force_type == "g(vij,vi)_poly":
         label = "$G(|\Delta x|, \Delta v, v_{i})$"

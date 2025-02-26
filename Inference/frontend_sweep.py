@@ -35,13 +35,15 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 from pathos.multiprocessing import Pool
 import glob
 import logging
+import datetime
 
 def configure_logging(name):
     logger = logging.getLogger()
     if logger.hasHandlers():
         logger.handlers.clear()
     logger.setLevel(logging.INFO)
-    log_filename = f"log/process_{name}.log"
+    time = datetime.datetime.now().strftime("%I:%M%p_on_%B_%d,%Y")
+    log_filename = f"log/process_{name}_{time}.log"
     log_file = Path(log_filename)
     if log_file.is_file():
         os.remove(log_filename)
@@ -121,11 +123,15 @@ def partial_inference_simulation(iteration):
   
     Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide)
     processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_data_mem_zero, v0 = Data_exp.convert_data_to_ULI(percentile)
-        
-    if force_type == "g(dx,vij,vj)_poly":
+    
+    if force_type == "g(dx,vi,vj)_poly":
+        basis_type = 'twocell_general_basis_dx_vi_vj'
+    elif force_type == "g(dx,vij,vj)_poly":
         basis_type = 'twocell_general_basis_dx_dv_vj'
     elif force_type == "g(dx,vij,vi)_poly":
         basis_type = 'twocell_general_basis_dx_dv_vi'
+    elif force_type == "g(vi,vj)_poly":
+        basis_type = 'twocell_general_basis_vi_vj'
     elif force_type == "g(vij,vj)_poly":
         basis_type = 'twocell_general_basis_dv_vj'
     elif force_type == "g(vij,vi)_poly":
@@ -225,10 +231,14 @@ def compute_experimental_statistics(i):
 
 def compute_kernels(force_type, all_terms, all_kernel_functions):
     
-    if force_type == "g(dx,vij,vj)_poly":
+    if force_type == "g(dx,vi,vj)_poly":
+        function = all_kernel_functions[5]
+    elif force_type == "g(dx,vij,vj)_poly":
         function = all_kernel_functions[5]
     elif force_type == "g(dx,vij,vi)_poly":
         function = all_kernel_functions[5]
+    elif force_type == "g(vi,vj)_poly":
+        function = all_kernel_functions[4]
     elif force_type == "g(vij,vj)_poly":
         function = all_kernel_functions[4]
     elif force_type == "g(vij,vi)_poly":
@@ -324,13 +334,13 @@ n_percentiles = len(percentiles)
 
 decay = 5
 
-all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly"]
-#all_force_types = ["g(vij,vi)_poly"]
+#all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly"]
+all_force_types = ["g(vi,vj)_poly"]
 n_forces = len(all_force_types)
 
-all_orders = np.array([1,3])
+all_orders = np.array([1])
 
-N_exps = np.array([1,2,3,4,5])
+N_exps = np.array([2,3,4])
 exponentials = {1: np.array([15])/factor_divide,
                 2: np.array([10,25])/factor_divide,
                 3: np.array([5,15,25])/factor_divide,
@@ -354,7 +364,7 @@ mode_calculate_experimental_statistics = False
 mode_resimulate = True
 mode_evaluate = True
 mode_plotting = True
-mode_infer = False
+mode_infer = True
 
 for i,cell_type in enumerate(cell_types):
     for l,percentile in enumerate(percentiles):
@@ -440,11 +450,15 @@ for i,cell_type in enumerate(cell_types):
                     if mode_infer:
                         
                         r0s = exponentials[N_exp]
-                    
-                        if force_type == "g(dx,vij,vj)_poly":
+                        
+                        if force_type == "g(dx,vi,vj)_poly":
+                            all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+                        elif force_type == "g(dx,vij,vj)_poly":
                             all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
                         elif force_type == "g(dx,vij,vi)_poly":
                             all_terms_start = [[(i,j,k),r0] for i in range(order+1) for j in range(order+1) for k in range(order+1) for r0 in r0s if (i+j+k) in list(np.arange(1,order+1,2)) and k in (0,1)]
+                        elif force_type == "g(vi,vj)_poly":
+                            all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
                         elif force_type == "g(vij,vj)_poly":
                             all_terms_start = [[(i,j),r0] for i in range(order+1) for j in range(order+1) for r0 in r0s if (i+j) in list(np.arange(1,order+1,2))]
                         elif force_type == "g(vij,vi)_poly":
