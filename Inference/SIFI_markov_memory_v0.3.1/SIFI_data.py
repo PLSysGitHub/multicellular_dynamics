@@ -150,9 +150,11 @@ class StochasticTrajectoryData(object):
             V = self.v_hat
             dt = self.dt
         elif integration_style=='Dnoisy':
+            self.dX_plus, self.dX_minus, self.X_strat = np.array(self.dX_plus, dtype = "object"), np.array(self.dX_minus, dtype = "object"), np.array(self.X_strat, dtype = "object")
             X = self.X_strat + 0.25*(np.array(self.dX_plus)-np.array(self.dX_minus))
             V = [  (4 * self.dX[t] + 1 * (self.dX_plus[t]+self.dX_minus[t])) / (6 * self.dt[t]) for t in range(len(self.dX)) ]
             dt = self.dt
+            
         else:
             raise KeyError("Wrong integration_style keyword.")
 
