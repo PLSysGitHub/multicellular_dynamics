@@ -203,7 +203,7 @@ class Plotter:
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation, self.cell_type, self.cell_color)
         self.plot_distance_distribution(ax7, self.distance_distribution, self.cell_type, self.cell_color)
         self.plot_sliding_statistics(ax8, self.sliding_statistics, self.cell_type, self.cell_color, x = 0.5)
-        self.plot_behavior_statistics(ax9, self.behavior_stats, self.cell_type, self.cell_color, dx = -0.17)
+        self.plot_behavior_statistics_cells(ax9, self.behavior_stats, self.cell_type, self.cell_color, dx = -0.17)
         
         
         self.plot_data_trajectories([ax1c1, ax1c2, ax1c3], self.time_sim_oversampled, self.Data_array_sim, self.cell_type, self.model_colors[85])
@@ -213,7 +213,7 @@ class Plotter:
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim, self.cell_type, self.model_colors[85])
         self.plot_distance_distribution(ax7, self.distance_distribution_sim, self.cell_type, self.model_colors[85])
         self.plot_sliding_statistics(ax8, self.sliding_statistics_sim, self.cell_type, self.model_colors[85], x = 1.5)
-        self.plot_behavior_statistics(ax9, self.behavior_stats_sim, self.cell_type, self.model_colors[85], dx = 0.17)
+        self.plot_behavior_statistics_cells(ax9, self.behavior_stats_sim, self.cell_type, self.model_colors[85], dx = 0.17)
         
         ax2.set_ylabel(r"$f_{i}(v)$", fontsize=14)
         ax2.set_xlabel(r"$v$", fontsize=14)

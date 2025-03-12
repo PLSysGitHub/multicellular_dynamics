@@ -6,8 +6,9 @@ from analysis import compute_phase_space_coverage_2D, compute_phase_space_covera
 
 class Plotter:
     def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0, x_lim):
-                
-        color_list = plt.get_cmap('Accent').colors
+        
+        
+        color_list = ['#55b93a','#3ab9b5','#ff5733']
         self.cell_color = color_list[get_cell_type_index(cell_type)]
         self.model_colors = sns.color_palette("Spectral", 100)
         self.cell_type = cell_type
@@ -58,361 +59,6 @@ class Plotter:
             self.factor = StatisticCalculator.factor
         
         
-    def plot_summary_fig(self, force_type, save_path, show = False):
-        # Create grid for subplots
-
-        s = 14
-        r = 27
-        c = 56  # Increased columns to make a bit more room on the right
-        
-        fig = plt.figure()
-        fig.set_figheight(1.4 * s / (c / r))
-        fig.set_figwidth(1.4 * s)
-        plt.style.use('dark_background')
-        
-        if force_type == "g(dx)_poly":
-            latex_force = r"g(\Delta x)"
-            
-        elif force_type == "g(dv)_poly":
-            latex_force = r"g(|\Delta x|,\Delta v)"
-            
-        elif force_type == "g(vi)_poly":
-            latex_force = r"g(|\Delta x|,v_i)"
-            
-        elif force_type == "g(vj)_poly":
-            latex_force = r"g(|\Delta x|,v_j)"
-            
-        elif force_type == "g(r)r+h(r)dv":
-            latex_force = r"g(|\Delta r|) \Delta r + h(|\Delta r|)\Delta v"
-        
-        elif force_type == "g(r)r+h(r,dv)dv":
-            latex_force = r"g(\Delta r) \Delta r + h(\Delta r, |\Delta v|)\Delta v"
-        
-        elif force_type == "g(dx,dv)":
-            latex_force = r"g(\Delta x, \Delta v)"
-            
-        elif force_type == "g(dx,dv)_poly":
-            latex_force = r"g(\Delta x, \Delta v)"
-            
-        elif force_type == "g(dx,vi)_poly":
-            latex_force = r"g(\Delta x, v_i)"
-        
-        elif force_type == "g(dx,vj)_poly":
-            latex_force = r"g(\Delta x, v_j)"
-        
-        elif force_type == "g(dx,vij)+h(dx,vi)":
-            latex_force = r"g(\Delta x, \Delta v_{ij}) + h(\Delta x, v_{i})"
-            
-        elif force_type == "g(dx,vij,vi)":
-            latex_force = r"g(\Delta x, \Delta v_{ij}, v_{i})"
-        
-        elif force_type == "g(dx,vij,vi)_poly":
-            latex_force = r"g(\Delta x, \Delta v_{ij}, v_{i})"
-            
-        elif force_type == "g(dx,vij,vj)_poly":
-            latex_force = r"g(\Delta x, \Delta v_{ij}, v_{j})"
-            
-        elif force_type == "g(vij,vi)_poly":
-            latex_force = r"g(|\Delta x|, \Delta v_{ij}, v_{i})"
-            
-        elif force_type == "g(vij,vj)_poly":
-            latex_force = r"g(|\Delta x|, \Delta v_{ij}, v_{j})"
-            
-        elif force_type == "g(dx,vj,vi)":
-            latex_force = r"g(\Delta x, v_{j}, v_{i})"
-        
-        fig.suptitle(rf"$\dot{{v}} = F(X,V) + {latex_force} + M(\tau = {self.tau}, \beta = {self.factor}) + \sigma \eta (t)$", fontsize=20)
-        plt.ioff()
-        
-        ax1a1 = plt.subplot2grid(shape=(r, c), loc=(0, 0), colspan=9, rowspan=5)
-        ax1a2 = plt.subplot2grid(shape=(r, c), loc=(5, 0), colspan=9, rowspan=5)
-        ax1a3 = plt.subplot2grid(shape=(r, c), loc=(10, 0), colspan=9, rowspan=5)
-        ax1b1 = plt.subplot2grid(shape=(r, c), loc=(0, 9), colspan=9, rowspan=5)
-        ax1b2 = plt.subplot2grid(shape=(r, c), loc=(5, 9), colspan=9, rowspan=5)
-        ax1b3 = plt.subplot2grid(shape=(r, c), loc=(10, 9), colspan=9, rowspan=5)
-        ax1c1 = plt.subplot2grid(shape=(r, c), loc=(0, 18), colspan=9, rowspan=5)
-        ax1c2 = plt.subplot2grid(shape=(r, c), loc=(5, 18), colspan=9, rowspan=5)
-        ax1c3 = plt.subplot2grid(shape=(r, c), loc=(10, 18), colspan=9, rowspan=5)
-        
-        # Initialize ax2, ax3, ax4, ax42, ax32
-        ax2 = plt.subplot2grid(shape=(r, c), loc=(0, 32), colspan=8, rowspan=6)
-        ax3 = None
-        ax4 = None
-        ax42 = None
-        
-        # Conditional logic for force type
-        if force_type == "g(dx)_poly":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dv)_poly":
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(vi)_poly":
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(vj)_poly":
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(r)r+h(r)dv":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-        elif force_type == "g(r)r+h(r,dv)dv":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
-        elif force_type == "g(dx,dv)":
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,dv)_poly":
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,vi)_poly":
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,vj)_poly":
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,vij)+h(dx,vi)":
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,vij,vi)":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
-        elif force_type == "g(dx,vij,vi)_poly":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,vij,vj)_poly":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(vij,vi)_poly":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(vij,vj)_poly":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6)
-        elif force_type == "g(dx,vj,vi)":
-            ax3 = plt.subplot2grid(shape=(r, c), loc=(0, 44), colspan=8, rowspan=6)
-            ax4 = plt.subplot2grid(shape=(r, c), loc=(9, 32), colspan=8, rowspan=6)
-            ax42 = plt.subplot2grid(shape=(r, c), loc=(9, 44), colspan=8, rowspan=6) 
-            
-        ax5 = plt.subplot2grid(shape=(r, c), loc=(18, 0), colspan=7, rowspan=7)
-        ax6 = plt.subplot2grid(shape=(r, c), loc=(18, 12), colspan=7, rowspan=7)
-        ax7 = plt.subplot2grid(shape=(r, c), loc=(18, 24), colspan=7, rowspan=7)
-        ax8 = plt.subplot2grid(shape=(r, c), loc=(18, 36), colspan=7, rowspan=7)
-        ax9 = plt.subplot2grid(shape=(r, c), loc=(18, 48), colspan=7, rowspan=7)
-        
-                
-        ax1a1.set_title(f"{self.cell_type}", color=self.cell_color, fontsize=20)
-        ax1b1.set_title("No memory", color=self.model_colors[15], fontsize=20)
-        ax1c1.set_title("Memory", color=self.model_colors[85], fontsize=20)
-        
-        self.plot_data_trajectories([ax1a1, ax1a2, ax1a3], self.time_exp_list, self.Data_array, self.cell_type, self.cell_color)
-        
-        self.plot_velocity_pdf(ax5, self.velocity_pdf, self.cell_type, self.cell_color)
-        #self.plot_auto_correlation(ax6, self.autocorrelation_results, self.cell_type, self.cell_color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation, self.cell_type, self.cell_color)
-        self.plot_distance_distribution(ax7, self.distance_distribution, self.cell_type, self.cell_color)
-        self.plot_sliding_statistics(ax8, self.sliding_statistics, self.cell_type, self.cell_color, x = 0.5)
-        self.plot_behavior_statistics(ax9, self.behavior_stats, self.cell_type, self.cell_color, dx = -0.17)
-        
-        self.plot_data_trajectories([ax1b1, ax1b2, ax1b3], self.time_sim_oversampled, self.Data_array_sim_no, self.cell_type, self.model_colors[15])
-        
-        #self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_no, self.cell_type, self.model_colors[15])
-        #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_no, self.cell_type, self.model_colors[15], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        #self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_no, self.cell_type, self.model_colors[15])
-        #self.plot_distance_distribution(ax7, self.distance_distribution_sim_no, self.cell_type, self.model_colors[15])
-        #self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_no, self.cell_type, self.model_colors[15], x = 1.5)
-        #self.plot_behavior_statistics(ax9, self.behavior_stats_sim_no, self.cell_type, self.model_colors[15], dx = 0.30)
-        
-        self.plot_data_trajectories([ax1c1, ax1c2, ax1c3], self.time_sim_oversampled, self.Data_array_sim_mem, self.cell_type, self.model_colors[85])
-        
-        self.plot_velocity_pdf(ax5, self.velocity_pdf_sim_mem, self.cell_type, self.model_colors[85])
-        #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim_mem, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
-        self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_distance_distribution(ax7, self.distance_distribution_sim_mem, self.cell_type, self.model_colors[85])
-        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim_mem, self.cell_type, self.model_colors[85], x = 1.5)
-        self.plot_behavior_statistics(ax9, self.behavior_stats_sim_mem, self.cell_type, self.model_colors[85], dx = 0.17)
-        
-        ax2.set_ylabel(r"$f_{i}(v)$", fontsize=14)
-        ax2.set_xlabel(r"$v$", fontsize=14)
-        
-        
-        if force_type == "g(r)r+h(r,dv)dv":
-            x_heatmap = np.linspace(0, self.x_lim, 100)/self.factor_divide
-            y_heatmap = np.linspace(0, self.x_lim, 100)/self.factor_divide
-        else:
-            x_heatmap = np.linspace(-self.x_lim, self.x_lim, 50)/self.factor_divide
-            y_heatmap = np.linspace(-self.x_lim, self.x_lim, 50)/self.factor_divide
-            
-        z_heatmap = np.linspace(-60, 60, 9)/self.factor_divide
-        
-        data = {
-                    'x2': np.linspace(0, self.x_lim, 100)/self.factor_divide,
-                    'functions_single_cell': [lambda v: v**i for i in range(1, self.order+1, 2)],  
-                    'single_cell_coef': self.single_cell_coef,
-                    'single_cell_coef_mem': self.single_cell_coef_mem,
-                    'x3': np.linspace(0, self.x_lim, 100)/self.factor_divide,
-                    'functions_kernel1': self.basis['kernels_cohesion'],
-                    'coef_kernel1': self.coef_kernel1,
-                    'coef_kernel1_mem': self.coef_kernel1_mem,
-                    'x4': np.linspace(0, self.x_lim, 100)/self.factor_divide,
-                    'functions_kernel2': self.basis['kernels_alignment'],
-                    'coef_kernel2': self.coef_kernel2,
-                    'coef_kernel2_mem': self.coef_kernel2_mem,
-                    'x_heatmap': x_heatmap,
-                    'y_heatmap': y_heatmap,
-                    'z_heatmap': z_heatmap
-                }
-
-        self.plot_forces(force_type, self.model_colors, ax2, ax3, ax4, ax42, **data)
-        
-        if force_type == "g(dx)_poly":
-            ax3.set_ylabel(r"$g(r_{ij})$", fontsize=14)
-            ax3.set_xlabel(r"$r_{ij}$", fontsize=14)
-        elif force_type == "g(dv)_poly":
-            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(vi)_poly":
-            ax4.set_ylabel(r"$v_i$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$v_i$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(vj)_poly":
-            ax4.set_ylabel(r"$v_j$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$v_j$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(r)r+h(r)dv":
-            ax3.set_ylabel(r"$g(|\Delta r|)\Delta r$", fontsize=14)
-            ax3.set_xlabel(r"$|\Delta r|$", fontsize=14)
-            ax4.set_ylabel(r"$h(|\Delta r|)$", fontsize=14)
-            ax4.set_xlabel(r"$|\Delta r|$", fontsize=14)
-        elif force_type == "g(r)r+h(r,dv)dv":
-            ax3.set_ylabel(r"$g(|\Delta r|)\Delta r$", fontsize=14)
-            ax3.set_xlabel(r"$|\Delta r|$", fontsize=14)
-            ax4.set_ylabel(r"$|\Delta v|$", fontsize=14)
-            ax4.set_xlabel(r"$|\Delta r|$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$|\Delta v|$", fontsize=14)
-                ax42.set_xlabel(r"$|\Delta r|$", fontsize=14)
-        elif force_type == "g(dx,dv)":
-            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(dx,dv)_poly":
-            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(dx,vi)_poly":
-            ax4.set_ylabel(r"$v_i$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$v_i$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(dx,vj)_poly":
-            ax4.set_ylabel(r"$v_j$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$v_j$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(dx,vij)+h(dx,vi)":
-            ax4.set_ylabel(r"$v_{ij}$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_ylabel(r"$v_{i}$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)        
-        elif force_type == "g(dx,vij,vi)":
-            ax3.set_title(r"$v_{i} = 0$")
-            ax3.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
-            
-            ax4.set_title(r"$v_{i} = 30$")
-            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_title(r"$v_{i} = 60$")
-                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(dx,vij,vi)_poly":
-            ax3.set_title(r"$v_{i} = 0$")
-            ax3.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
-            
-            ax4.set_title(r"$v_{i} = 30$")
-            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_title(r"$v_{i} = 60$")
-                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(dx,vij,vj)_poly":
-            ax3.set_title(r"$v_{j} = 0$")
-            ax3.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
-            
-            ax4.set_title(r"$v_{j} = 30$")
-            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_title(r"$v_{j} = 60$")
-                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(vij,vi)_poly":
-            ax3.set_title(r"$v_{i} = 0$")
-            ax3.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
-            
-            ax4.set_title(r"$v_{i} = 30$")
-            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_title(r"$v_{i} = 60$")
-                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(vij,vj)_poly":
-            ax3.set_title(r"$v_{j} = 0$")
-            ax3.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
-            
-            ax4.set_title(r"$v_{j} = 30$")
-            ax4.set_ylabel(r"$\Delta v$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_title(r"$v_{j} = 60$")
-                ax42.set_ylabel(r"$\Delta v$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-        elif force_type == "g(dx,vj,vi)":
-            ax3.set_title(r"$v_{i} = 0$")
-            ax3.set_ylabel(r"$v_{j}$", fontsize=14)
-            ax3.set_xlabel(r"$\Delta x$", fontsize=14)
-            
-            ax4.set_title(r"$v_{i} = 30$")
-            ax4.set_ylabel(r"$v_{j}$", fontsize=14)
-            ax4.set_xlabel(r"$\Delta x$", fontsize=14)
-            if ax42:
-                ax42.set_title(r"$v_{i} = 60$")
-                ax42.set_ylabel(r"$v_{j}$", fontsize=14)
-                ax42.set_xlabel(r"$\Delta x$", fontsize=14)
-                
-        plt.savefig(save_path, bbox_inches = "tight", transparent = True, dpi = 200)
-        if show:
-            plt.show()
-        plt.close(fig)
-
-
 
     def plot_velocity_pdf(self, ax, velocity_pdf, cell_type, color):
     
@@ -454,7 +100,7 @@ class Plotter:
         ax.set_yscale(yscale)
         ax.set_xscale('linear')
 
-    def plot_velocity_correlation_vs_distance(self, ax, velocity_corr_results, cell_type, color, linestyle = '-', lw=4, alpha= 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15):
+    def plot_velocity_correlation_vs_distance(self, ax, velocity_corr_results, cell_type, color, linestyle = '-', lw=4, alpha= 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
     
         ax.hlines(0, 0, self.x_lim, lw=2, color="k", zorder = 1)
         ax.spines['top'].set_linewidth(outline_width)
@@ -464,16 +110,17 @@ class Plotter:
         ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
     
         bins, bin_means, bin_sems = velocity_corr_results
-        ax.plot(bins, bin_means, label=cell_type, lw=lw, color=color, zorder = 2, linestyle = linestyle)
+        ax.plot(bins, bin_means, label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
         ax.fill_between(bins, bin_means - bin_sems, bin_means + bin_sems, color=color, alpha=alpha, zorder = 2)
     
         ax.set_xlabel(r'$\Delta x$', fontsize=fontsize)
-        ax.set_ylabel(r'vel. corr. $\langle v_{i} v_{j} \rangle\ (\mathrm{\mu m^2 \ h^{-2}})$', fontsize=fontsize, labelpad = -10)
+        ax.set_ylabel(r'norm. vel. corr. $\langle \tilde{v}_{i} \tilde{v}_{j} \rangle$', fontsize=fontsize, labelpad = 5)
         ax.set_xlim(0, self.x_lim)
+        ax.set_ylim(-0.5, 1.1)
+        ax.set_yticks([-0.5,0,0.5,1])
+        #ax.legend(loc = 'lower right', frameon = False, fontsize = fontsize-4)
         
-        
-        
-    def plot_distance_distribution(self, ax, distance_distribution, cell_type, color, linestyle = '-', lw=4, alpha = 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15):
+    def plot_distance_distribution(self, ax, distance_distribution, cell_type, color, linestyle = '-', lw=4, alpha = 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
     
         ax.spines['top'].set_linewidth(outline_width)
         ax.spines['bottom'].set_linewidth(outline_width)
@@ -483,20 +130,21 @@ class Plotter:
     
         bin_centers, hist, hist_sems = distance_distribution
         ax.hlines(1,0,self.x_lim, color = 'k', lw = 2, linestyle = '--', zorder = 1)
-        ax.plot(bin_centers, hist, label=cell_type, lw=lw, color=color, zorder = 2, linestyle = linestyle)
+        ax.plot(bin_centers, hist, label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
         ax.fill_between(bin_centers, hist - hist_sems, hist + hist_sems, color=color, alpha=alpha, zorder = 2)
     
         ax.set_xlabel(r'$\Delta x$', fontsize=fontsize)
-        ax.set_ylabel(r'pair correlation $g(\Delta x)$', fontsize=fontsize)
+        ax.set_ylabel(r'pair correlation $g(\Delta x)$', fontsize=fontsize, labelpad = 25)
         ax.set_xlim(0, self.x_lim)
         ax.set_ylim(0,1.6)
         ax.set_yticks([0,0.5,1,1.5])
+        ax.legend(loc = 'lower right', frameon = False, fontsize = fontsize-6)
         
 
-    def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x, alpha = 1, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
+    def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x, alpha = 1, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label', edgecolor = 'k', linestyle="-", Fill = True):
         
         sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
-        bar = ax.bar(x, sliding_frequency, color=color, alpha = alpha, label = label)
+        bar = ax.bar(x, sliding_frequency, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle)
         #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
         ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
         
@@ -505,37 +153,37 @@ class Plotter:
         ax.spines['left'].set_linewidth(outline_width)
         ax.spines['right'].set_linewidth(outline_width)
         ax.tick_params(labelsize=labelsize, length=6, width=outline_width, bottom = False, labelbottom = False)
-        ax.set_ylabel('sliding frequency', fontsize=fontsize)
+        ax.set_ylabel('sliding frequency ($\mathrm{h}^{-1}$)', fontsize=fontsize, labelpad = 22)
         ax.set_ylim(0, 1)
         ax.set(xticklabels=[])
-        ax.set_yticks([0,1])
-        ax.legend(loc = 'upper left', frameon = False, fontsize = fontsize-4)
+        ax.set_yticks([0,0.5,1])
+        #ax.legend(loc = 'upper left', frameon = False, fontsize = fontsize-6)
         
-    def plot_behavior_statistics(self, ax, behavior_stats, cell_type, color, dx, width = 0.3, alpha = 1, outline_width = 1.5, labelsize = 15, fontsize = 15):
+    def plot_behavior_statistics(self, ax, behavior_stats, cell_type, color, x, alpha = 1, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label', edgecolor = 'k', linestyle="-", Fill = True):
         
         colors = ['dodgerblue', 'tomato']
-        x_pos = np.array([1,2])
+        
+        bar = ax.bar(x, behavior_stats[0][0]*100, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle, hatch = '//')  
+        bar = ax.bar(x, behavior_stats[0][2]*100, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle, bottom = behavior_stats[0][0]*100, hatch = 'xx')     
+        #bar = ax.bar(x, behavior_stats[0][4]*100, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle, bottom = behavior_stats[0][2]*100+behavior_stats[0][0]*100, hatch = '..')
         
         i = 0
-        ax.bar(1+dx, behavior_stats[0][i], color = color, width = width, alpha = alpha)
-        ax.errorbar(1+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'k')
+        ax.errorbar(x, behavior_stats[0][i]*100, behavior_stats[3][i]*100, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
         i = 2
-        ax.bar(2+dx, behavior_stats[0][i], color = color, width = width, alpha = alpha)
-        ax.errorbar(2+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'k')
-            
-        ax.set_xlim(0.5,2.5)
-        ax.hlines(0,-10,10, lw = 1.5, color = 'white')
-        ax.set_ylabel('percentage', fontsize = fontsize)
-        ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
-        ax.set_xticks(x_pos)
-        ax.set_xticklabels(['flock', 'gas'])
+        ax.errorbar(x, behavior_stats[0][0]*100+behavior_stats[0][2]*100, behavior_stats[3][i]*100, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
+        #i = 4
+        #ax.errorbar(x, behavior_stats[0][0]*100+behavior_stats[0][2]*100+behavior_stats[0][4]*100, behavior_stats[3][i]*100, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
+        
         ax.spines['top'].set_linewidth(outline_width)
         ax.spines['bottom'].set_linewidth(outline_width)
         ax.spines['left'].set_linewidth(outline_width)
         ax.spines['right'].set_linewidth(outline_width)
-        #plt.xticks(rotation=20)
-        ax.set_ylim(0, 1)
-        ax.set_yticks([0,1])
+        ax.tick_params(labelsize=labelsize, length=6, width=outline_width, bottom = False, labelbottom = False)
+        ax.set_ylabel('behavior percentage', fontsize=fontsize, labelpad = 20)
+        ax.set_ylim(0, 100)
+        ax.set(xticklabels=[])
+        ax.set_yticks([0,50,100])
+        #ax.legend(loc = 'upper right', frameon = False, fontsize = fontsize-4)
             
 
     def plot_data_trajectories(self, ax_list, time, Data_full, cell_type, color):

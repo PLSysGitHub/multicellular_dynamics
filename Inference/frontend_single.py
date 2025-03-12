@@ -5,7 +5,7 @@ import time
 
 base_path_bram = "/Users/bramhoogland/Documents/PhD/MulticellularDynamics/multicellular_dynamics/" #change this path. DO NOT put your working directory inside the git repository
 base_path_tom = "/Users/tom/Dropbox/PhD_code/Multicellular_dynamics/"
-base_path = base_path_bram
+base_path = base_path_tom
 
 os.chdir(base_path)
 path_to_rep =  base_path + 'multicellular_dynamics/Inference'
@@ -57,18 +57,18 @@ mode_evaluate = True
 
 single_cell_order = 1
 cell_type = 'MCF10A'
-force_type = "g(dx,vij,vi)_poly"
+force_type = "g(dx,dv)_poly"
 dim = 1
 factor_divide = 500
 
 N_particles = 3
 oversample = 30
-repeats = 10
+repeats = 30
 
 bootstrapp = False
 N_boot = 1
 
-percentile = 95
+percentile = 99
 decay = 5
 order = 1
 N_exp = 3
@@ -98,6 +98,7 @@ max_number_of_cells = Data_full_exp.shape[2]
 tau_inf = 0.5
 factor = 2.5
 rate = 0.018
+N_max = 10
 
 Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide)
 processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_data_mem_zero, v0 = Data_exp.convert_data_to_ULI(percentile)
@@ -106,26 +107,26 @@ processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_d
 #                                           Calculating experimental statistics
 #############################################################################################################################
 
-thresh_distance = 50
-n_cluster_thresh = 4
+thresh_distance = 60
+n_cluster_thresh = 2
 thresh_flocking = 0.5
 thresh_vel = 10
 dT = 5
 bins_v = np.arange(0, 110, 10)
 bins_v2 = np.arange(0, 110, 5)
-bins_r = np.arange(0, 168, 12)
+bins_r = np.arange(0,240,12)
 cutoff = v0
 
 if mode_calculate_experimental_statistics:
     
     Experimental_statistics = StatisticCalculator(Data_exp, True, bootstrapp, N_boot)
-    autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+    autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats,flocking_length_pdf = Experimental_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
         
     experimental_stats_directory = 'inference_results/experimental_statistics'
     mkdir(experimental_stats_directory)
     
     f = open(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}.pickle','wb')
-    pickle.dump([autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats], f)
+    pickle.dump([autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats,flocking_length_pdf], f)
     f.close()
 
 
@@ -258,14 +259,14 @@ if mode_infer:
 if mode_simulate:
     
     # Simulation of inferred dynamics
-    Data_array_sim, time_sim, time_sim_oversampled = Inference.perform_simulations(N_particles, oversample, repeats, factor_divide, rate)
+    Data_array_sim, time_sim, time_sim_oversampled = Inference.perform_simulations(N_particles, oversample, repeats, factor_divide, rate, N_max)
     Data_array_sim_oversampled = Data_array_sim[:,::oversample]*factor_divide
     
     Data_sim = Multicellular_data(Data_array_sim_oversampled, Inference.dt_sim*oversample, tau_inf, factor, factor_divide)
     
     # Calculation of predicted statistics
     Simulation_statistics = StatisticCalculator(Data_sim, True, bootstrapp, N_boot)
-    autocorrelation_results_sim,velocity_correlation_sim,distance_distribution_sim,velocity_pdf_sim,sliding_statistics_sim,behavior_stats_sim = Simulation_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+    autocorrelation_results_sim,velocity_correlation_sim,distance_distribution_sim,velocity_pdf_sim,sliding_statistics_sim,behavior_stats_sim,flocking_length_pdf_sim = Simulation_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
     
     #save simulated statistics
     f = open(predicted_statistics_directory + '/Stats_inferred_' + identifyer +".pickle",'wb')
@@ -280,7 +281,7 @@ if mode_simulate:
 
 if mode_plot:
     
-    plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics, cell_type, factor_divide, v0, x_lim = 100)
+    plotter = Plotter(Experimental_statistics, basis, inference_results, Simulation_statistics, cell_type, factor_divide, v0, x_lim = 200)
     
     save_path = plot_results_directory + f'/{cell_type}/{force_type}/order_{order}'
     mkdir(save_path)

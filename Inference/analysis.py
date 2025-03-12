@@ -19,6 +19,7 @@ class StatisticCalculator():
         self.tau_inf = Multicellular_data.tau_inf
         self.factor = Multicellular_data.factor
         self.rng = np.random.default_rng()
+        self.mean_velocity = np.nanmean(np.abs(self.Velocity_array).flatten())
         
         if pairwise:
             self.Pairwise_distances_array = Multicellular_data.Pairwise_distances_array
@@ -34,9 +35,9 @@ class StatisticCalculator():
         velocity_pdf = self.calculate_velocity_pdf(bins_vel_pdf)
         sliding_statistics = self.calculate_sliding_statistics(distance_threshold=30)
         bins_v = np.linspace(0, cutoff, 4) 
-        behavior_stats = self.calculate_behavior_statistics(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
+        behavior_stats,flocking_speed_pdf = self.calculate_behavior_statistics_cells(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins_vel_pdf)
         
-        return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats
+        return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats,flocking_speed_pdf
     
     
     def velocity_autocorrelation(self):
@@ -98,7 +99,7 @@ class StatisticCalculator():
                 bin_means[k] = np.nan
                 bin_sems[k] = np.nan
         
-        self.velocity_correlation = [bins[:-1]+dbin/2, bin_means, bin_sems]
+        self.velocity_correlation = [bins[:-1]+dbin/2, bin_means/self.mean_velocity**2, bin_sems/self.mean_velocity**2, self.mean_velocity]
         return self.velocity_correlation
     
     
@@ -297,7 +298,7 @@ class StatisticCalculator():
         return self.behavior_stats
     
     
-    def calculate_behavior_statistics_cells(self, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel):
+    def calculate_behavior_statistics_cells(self, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins):
         
         n_flock = 0
         n_creep = 0
@@ -306,6 +307,8 @@ class StatisticCalculator():
         n_cell = 0
         
         N_clusters = np.zeros((self.Data_array.shape[0],self.Data_array.shape[1]))
+        flocking_lengths = []
+        flocking_speeds = []
         
         for exp in range(self.N_part):
             for t in range(self.timesteps):
@@ -346,6 +349,8 @@ class StatisticCalculator():
 
                             if Local_order > thresh_flocking and Local_rms > thresh_vel:
                                 n_flock += len(ind)
+                                flocking_lengths.append(len(ind))
+                                flocking_speeds.append(np.abs(np.nanmean(self.Velocity_array[exp,t,:,0][ind])))
                             elif Local_order > thresh_flocking and Local_rms < thresh_vel:
                                 n_creep += len(ind)
                             elif Local_order < thresh_flocking and Local_rms > thresh_vel:
@@ -364,7 +369,12 @@ class StatisticCalculator():
         
         self.behavior_stats = [Collective_behavior, n_cell, N_clusters, np.array([0.05,0.05,0.05,0.05,0.05])] #these errors will be overwritten by the bootstrapped errors
         
-        return self.behavior_stats
+        hist, bin_edges = np.histogram(np.array(flocking_speeds), bins=bins, density=True)
+        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+        hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_speeds))
+        self.flocking_speed_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_speeds))]
+        
+        return self.behavior_stats, self.flocking_speed_pdf
     
     
     
