@@ -50,10 +50,10 @@ class InferencePerformer:
 
         if self.D_ansatz == None:
             noise_std = np.sqrt(2 * self.D_coefficients[0][0]) * (1 / np.sqrt(self.dt_sim))  # Standard deviation of the noise
-            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate)
+            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate, N_max)
         
         else:
-            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, None, factor_divide, rate, D_ansatz = self.D_ansatz)
+            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, None, factor_divide, rate, N_max, D_ansatz = self.D_ansatz)
 
 
         self.time_sim = np.arange(0,N_steps)*self.dt_sim
@@ -192,9 +192,9 @@ class InferencePerformer:
         v_stat_list = np.zeros((repeats, N, N_max, dim))
         pos_stat_list = np.zeros((repeats, N, N_max, dim))
         
-        
+        failed = 0
         count = 0
-        while count < repeats:
+        while count < repeats and failed < 50:
 
             gamma_m = factor
             tau = tau_inf
@@ -263,7 +263,8 @@ class InferencePerformer:
                 v_stat_list[count] = vel_x_list
                 pos_stat_list[count] = pos_x_list
                 count += 1
-                
+            else:
+                failed += 1
         
         pos_stat_list[pos_stat_list == 0] = np.nan
         v_stat_list[v_stat_list == 0] = np.nan

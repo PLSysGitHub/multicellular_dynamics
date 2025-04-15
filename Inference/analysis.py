@@ -35,7 +35,7 @@ class StatisticCalculator():
         velocity_pdf = self.calculate_velocity_pdf(bins_vel_pdf)
         sliding_statistics = self.calculate_sliding_statistics(distance_threshold=30)
         bins_v = np.linspace(0, cutoff, 4) 
-        behavior_stats,flocking_speed_pdf = self.calculate_behavior_statistics_cells(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins_vel_pdf)
+        behavior_stats,flocking_speed_pdf,flocking_length_pdf = self.calculate_behavior_statistics_cells(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins_vel_pdf)
         
         return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats,flocking_speed_pdf
     
@@ -144,15 +144,15 @@ class StatisticCalculator():
     def calculate_sliding_statistics(self, distance_threshold=30):
         
         sliding_events_sum, total_proximity_time, sliding_events, proximity_times = self.calculate_sliding_and_proximity(distance_threshold)
-        sliding_frequency = np.sum(sliding_events_sum) / np.sum(total_proximity_time)
+        sliding_frequency = np.sum(sliding_events_sum) / (np.sum(total_proximity_time)+1E-20)
         total_sliding_events = np.sum(sliding_events_sum)
         total_proximity_times = np.sum(total_proximity_time)
-        dots = np.sum(sliding_events, axis=-1) / np.sum(proximity_times, axis=(-1, -2))
+        dots = np.sum(sliding_events, axis=-1) / (np.sum(proximity_times, axis=(-1, -2))+1E-20)
         sliding_frequency_error = 0.1
 
         self.sliding_statistics = [sliding_frequency, total_sliding_events, total_proximity_times, dots, sliding_frequency_error]
         return self.sliding_statistics
-            
+
     
     def calculate_sliding_and_proximity(self, distance_threshold=30):
         sliding_events = np.zeros((self.N_part, self.timesteps-1), dtype=int)
@@ -288,10 +288,11 @@ class StatisticCalculator():
                     N_clusters[exp,t] = n_cluster
          
         Collective_behavior = np.zeros(4)
-        Collective_behavior[0] = n_flock/n_cluster_list
-        Collective_behavior[1] = n_creep/n_cluster_list
-        Collective_behavior[2] = n_slide/n_cluster_list
-        Collective_behavior[3] = n_quies/n_cluster_list
+        if n_cluster_list > 0:
+            Collective_behavior[0] = n_flock/n_cluster_list
+            Collective_behavior[1] = n_creep/n_cluster_list
+            Collective_behavior[2] = n_slide/n_cluster_list
+            Collective_behavior[3] = n_quies/n_cluster_list
         
         self.behavior_stats = [Collective_behavior, n_cluster_list, N_clusters, np.array([0.05,0.05,0.05,0.05])] #these errors will be overwritten by the bootstrapped errors
         
@@ -359,13 +360,15 @@ class StatisticCalculator():
                                 n_quies += len(ind)
                                 
                     N_clusters[exp,t] = n_cluster
-                    
+            
         Collective_behavior = np.zeros(5)
-        Collective_behavior[0] = n_flock/n_cell
-        Collective_behavior[1] = n_creep/n_cell
-        Collective_behavior[2] = n_slide/n_cell
-        Collective_behavior[3] = n_quies/n_cell
-        Collective_behavior[4] = 1-np.sum(Collective_behavior[:4])
+        if n_cell > 0:
+            
+            Collective_behavior[0] = n_flock/n_cell
+            Collective_behavior[1] = n_creep/n_cell
+            Collective_behavior[2] = n_slide/n_cell
+            Collective_behavior[3] = n_quies/n_cell
+            Collective_behavior[4] = 1-np.sum(Collective_behavior[:4])
         
         self.behavior_stats = [Collective_behavior, n_cell, N_clusters, np.array([0.05,0.05,0.05,0.05,0.05])] #these errors will be overwritten by the bootstrapped errors
         
@@ -374,7 +377,13 @@ class StatisticCalculator():
         hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_speeds))
         self.flocking_speed_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_speeds))]
         
-        return self.behavior_stats, self.flocking_speed_pdf
+        bins = np.arange(0,60,1)
+        hist, bin_edges = np.histogram(np.array(flocking_lengths), bins=bins, density=True)
+        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+        hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_lengths))
+        self.flocking_length_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_lengths))]
+        
+        return self.behavior_stats, self.flocking_speed_pdf, self.flocking_length_pdf
     
     
     

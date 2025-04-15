@@ -29,7 +29,7 @@ class Plotter:
         
         self.Data_array_sim = Simulation_statistics.Data_array
         self.velocity_pdf_sim = Simulation_statistics.velocity_pdf
-        self.autocorrelation_results_sim_= Simulation_statistics.autocorrelation_results
+        self.autocorrelation_results_sim = Simulation_statistics.autocorrelation_results
         self.velocity_correlation_sim = Simulation_statistics.velocity_correlation
         self.distance_distribution_sim = Simulation_statistics.distance_distribution
         self.sliding_statistics_sim = Simulation_statistics.sliding_statistics
@@ -198,8 +198,8 @@ class Plotter:
         
         self.plot_data_trajectories([ax1a1, ax1a2, ax1a3, ax1b1, ax1b2, ax1b3], self.time_exp_list, self.Data_array, self.cell_type, self.cell_color)
         
-        self.plot_velocity_pdf(ax5, self.velocity_pdf, self.cell_type, self.cell_color)
-        #self.plot_auto_correlation(ax6, self.autocorrelation_results, self.cell_type, self.cell_color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
+        #self.plot_velocity_pdf(ax5, self.velocity_pdf, self.cell_type, self.cell_color)
+        self.plot_auto_correlation(ax5, self.autocorrelation_results, self.cell_type, self.cell_color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation, self.cell_type, self.cell_color)
         self.plot_distance_distribution(ax7, self.distance_distribution, self.cell_type, self.cell_color)
         self.plot_sliding_statistics(ax8, self.sliding_statistics, self.cell_type, self.cell_color, x = 0.5)
@@ -208,8 +208,8 @@ class Plotter:
         
         self.plot_data_trajectories([ax1c1, ax1c2, ax1c3], self.time_sim_oversampled, self.Data_array_sim, self.cell_type, self.model_colors[85])
         
-        self.plot_velocity_pdf(ax5, self.velocity_pdf_sim, self.cell_type, self.model_colors[85])
-        #self.plot_auto_correlation(ax6, self.autocorrelation_results_sim, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
+        #self.plot_velocity_pdf(ax5, self.velocity_pdf_sim, self.cell_type, self.model_colors[85])
+        self.plot_auto_correlation(ax5, self.autocorrelation_results_sim, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim, self.cell_type, self.model_colors[85])
         self.plot_distance_distribution(ax7, self.distance_distribution_sim, self.cell_type, self.model_colors[85])
         self.plot_sliding_statistics(ax8, self.sliding_statistics_sim, self.cell_type, self.model_colors[85], x = 1.5)

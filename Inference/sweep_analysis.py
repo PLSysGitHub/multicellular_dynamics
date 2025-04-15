@@ -216,6 +216,7 @@ def generate_labels(force_type, terms):
 
 
 single_cell_order = 1
+#cell_types = ["HT1080"] 
 cell_types = ["MCF10A", "MDA-MB-231"]        
 dim = 1
 factor_divide = 500
@@ -231,7 +232,7 @@ n_percentiles = len(percentiles)
 
 decay = 5
 
-all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,dv)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly"]
+all_force_types = ["g(dx)_poly", "g(dv)_poly", "g(dx,dv)_poly", "g(vi)_poly", "g(vj)_poly", "g(dx,vi)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly"]
 n_forces = len(all_force_types)
 
 all_orders = np.array([1,3])
@@ -287,9 +288,25 @@ for i,cell_type in enumerate(cell_types):
         if cell_type == "MCF10A":
             tau_inf = 0.5
             factor = 2.5
-        if cell_type == "MDA-MB-231":
+            #tau_inf = 0.8
+            #factor = 1.75
+            N_particles = 4
+            N_max = 14
+            rate = 0.013
+        elif cell_type == "MDA-MB-231":
             tau_inf = 1
             factor = 1.25
+            #tau_inf = 1.4
+            #factor = 1.75
+            N_particles = 3
+            N_max = 10
+            rate = 0.016
+        elif cell_type == "HT1080":
+            tau_inf = 1.3
+            factor = 1.0
+            N_particles = 4
+            N_max = 14
+            rate = 0.013
                         
         for k,order in enumerate(all_orders):
             for l,percentile in enumerate(percentiles):
@@ -382,43 +399,43 @@ for i,cell_type in enumerate(cell_types):
 def generate_labels_forces(force_type):
     
     if force_type == "g(dx,vi,vj)_poly":
-        label = "$G(\Delta x, v_i, v_{j})$"
+        label = "$G(x_{ij}, v_{i}, v_{j})$"
         
     elif force_type == "g(dx,vij,vi)_poly":
-        label = "$G(\Delta x, \Delta v, v_{i})$"
+        label = "$G(x_{ij}, v_{ij}, v_{i})$"
                 
     elif force_type == "g(dx,vij,vj)_poly":
-        label = "$G(\Delta x, \Delta v, v_{j})$"
+        label = "$G(x_{ij}, v_{ij}, v_{j})$"
     
     elif force_type == "g(vi,vj)_poly":
-        label = "$G(|\Delta x|, v_i, v_{j})$"
+        label = "$G(|x_{ij}|, v_i, v_{j})$"
         
     elif force_type == "g(vij,vi)_poly":
-        label = "$G(|\Delta x|, \Delta v, v_{i})$"
+        label = "$G(|x_{ij}|, v_{ij}, v_{i})$"
                 
     elif force_type == "g(vij,vj)_poly":
-        label = "$G(|\Delta x|, \Delta v, v_{j})$"
+        label = "$G(|x_{ij}|, v_{ij}, v_{j})$"
         
     elif force_type == "g(dx,dv)_poly":
-        label = "$G(\Delta x, \Delta v)$"
+        label = "$G(x_{ij}, v_{ij})$"
             
     elif force_type == "g(dx,vj)_poly":
-        label = "$G(\Delta x, v_{j})$"
+        label = "$G(x_{ij}, v_{j})$"
             
     elif force_type == "g(dx,vi)_poly":
-        label = "$G(\Delta x, v_{i})$"
+        label = "$G(x_{ij}, v_{i})$"
             
     elif force_type == "g(dv)_poly":
-        label = "$G(|\Delta x|,\Delta v)$"
+        label = "$G(|x_{ij}|,v_{ij})$"
         
     elif force_type == "g(dx)_poly":
-        label = "$G(\Delta x)$"
+        label = "$G(x_{ij})$"
             
     elif force_type == "g(vi)_poly":
-        label = "$G(|\Delta x|,v_i)$"
+        label = "$G(|x_{ij}|,v_i)$"
         
     elif force_type == "g(vj)_poly":
-        label = "$G(|\Delta x|,v_j)$"
+        label = "$G(|x_{ij}|,v_j)$"
                 
     return label
 
@@ -491,20 +508,22 @@ for i,cell_type in enumerate(cell_types):
     #ax.text(25.75, 0.5, '99th percentile', fontsize = 6, rotation = 90, color = 'red')
     #ax.text(26.75, 0.5, '100th percentile', fontsize = 6, rotation = 90, color = 'red')
     
-    plt.savefig(f'R2_summary_fig_{cell_type}_v4.png', bbox_inches = "tight", transparent = True, dpi = 200)
+    plt.savefig(f'R2_summary_fig_{cell_type}_v5.png', bbox_inches = "tight", transparent = True, dpi = 200)
     #plt.show()
     plt.close()  
 
 
-l = 0 
-percentile = 95
+l = 1 
+percentile = 99
 N_exp = 3
+m = 2
 
-colors_forces = ['#55b93a','#ff5733']
+colors_forces = ['#55b93a','#ff5733', '#3ab9b5']
+#colors_forces = ['#3ab9b5']
 
 for i,cell_type in enumerate(cell_types):
 
-    fig = plt.figure(figsize = (16,2.5), dpi = 600)
+    fig = plt.figure(figsize = (6,5), dpi = 600)
     ax = fig.add_subplot(111)
     x = 1
     all_labels = []
@@ -549,13 +568,13 @@ for i,cell_type in enumerate(cell_types):
     n = 0
     i = 0
     for j,force_type in enumerate(all_force_types):
-        ax.text(x_positions[n]-0.5, 1.05, all_labels[n], fontsize = 10, rotation = 0)
+        ax.text(x_positions[n]-0.25, -1.45, all_labels[n], fontsize = 10, rotation = 90)
         n += 1
         
-    for x in line_positions:
+    for x in line_positions[:-1]:
         ax.vlines(x-0.5, -1, 1, color = 'k', lw = 1, linestyle = '--')
             
-    ax.set_title(f'{cell_type}', fontsize = 15, y = 1.15)
+    #ax.set_title(f'{cell_type}', fontsize = 15, y = 1.2)
     
     #ax.plot([25,27],[0.85,0.85], lw = 1, color = 'white')
     #ax.plot([28,30],[0.85,0.85], lw = 1, color = 'white')
@@ -566,7 +585,7 @@ for i,cell_type in enumerate(cell_types):
     #ax.text(25.75, 0.5, '99th percentile', fontsize = 6, rotation = 90, color = 'red')
     #ax.text(26.75, 0.5, '100th percentile', fontsize = 6, rotation = 90, color = 'red')
     
-    plt.savefig(f'R2_summary_fig_{cell_type}_v4_single.png', bbox_inches = "tight", transparent = True, dpi = 200)
+    plt.savefig(f'R2_summary_fig_{cell_type}_v5_single.png', bbox_inches = "tight", transparent = True, dpi = 200)
     #plt.show()
     plt.close() 
                 
