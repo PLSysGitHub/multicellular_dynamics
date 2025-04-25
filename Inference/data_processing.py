@@ -1,11 +1,13 @@
 import numpy as np
 
 class Multicellular_data:
-    def __init__(self, Data_array, deltat, tau_inf, factor, factor_divide):
+    def __init__(self, Data_array, deltat, tau_inf, factor, factor_divide, density, N_cells):
         
         self.rng = np.random.default_rng()
         self.Data_array = Data_array
         self.N_part = self.Data_array.shape[0]
+        self.density = density
+        self.N_cells = N_cells
         
         self.preprocess_and_mirror_data() # KEEEEEPP HEEEEERRREEEE
         
@@ -63,9 +65,26 @@ class Multicellular_data:
     
     
     def preprocess_and_mirror_data(self):
+        
         self.Data_array[self.Data_array == 0] = np.nan
         self.Data_array -= np.nanmin(self.Data_array)
         
+        if self.density:
+            
+            N_part, N, N_possible_cells, N_dim = self.Data_array.shape
+            filtered_data = np.full_like(self.Data_array, np.nan)  # Start with all NaNs
+            
+            for exp in range(N_part):
+                for t in range(N):
+
+                    positions = self.Data_array[exp,t,:,0]
+                    index_clean = np.where(np.isnan(positions) == False)[0]
+                    N_real_cells = len(index_clean)
+                    if N_real_cells > self.N_cells-2 and N_real_cells < self.N_cells+2:
+                        filtered_data[exp, t, :, 0] = positions
+            
+            self.Data_array = filtered_data
+            
         self.Data_array_mirrored = np.append(self.Data_array, -self.Data_array + np.nanmax(self.Data_array), axis=0)
         
 

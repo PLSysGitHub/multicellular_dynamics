@@ -20,6 +20,7 @@ class StatisticCalculator():
         self.factor = Multicellular_data.factor
         self.rng = np.random.default_rng()
         self.mean_velocity = np.nanmean(np.abs(self.Velocity_array).flatten())
+        self.RMS_velocity = np.sqrt(np.nanmean(self.Velocity_array.flatten()**2))
         
         if pairwise:
             self.Pairwise_distances_array = Multicellular_data.Pairwise_distances_array
