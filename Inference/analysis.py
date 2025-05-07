@@ -106,7 +106,7 @@ class StatisticCalculator():
     
     def calculate_distance_distribution(self):
  
-        bins = np.arange(0,488,10)
+        bins = np.arange(0,488,15)
         
         def P0(x, data_full):
             a = -2 * 488**(-2)

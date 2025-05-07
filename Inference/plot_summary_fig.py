@@ -557,7 +557,7 @@ class Plotter:
             for i in range(Data_full.shape[2]):
                 ax.plot(time, Data_full[l,:,:,0], lw=1, color = color)
                 ax.set_xlim(0,50)
-                ax.set_ylim(np.nanmin(Data_full),np.nanmax(Data_full))
+                ax.set_ylim(0,500)
                 ax.spines['top'].set_linewidth(2)
                 ax.spines['bottom'].set_linewidth(2)
                 ax.spines['left'].set_linewidth(2)

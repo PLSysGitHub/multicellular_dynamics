@@ -136,8 +136,8 @@ class Plotter:
         ax.set_xlabel(r'$\Delta x\ (\mathrm{\mu m})$', fontsize=fontsize)
         ax.set_ylabel(r'pair corr. $g(\Delta x)$', fontsize=fontsize, labelpad = 25)
         ax.set_xlim(0, self.x_lim)
-        ax.set_ylim(0,1.6)
-        ax.set_yticks([0,0.5,1,1.5])
+        ax.set_ylim(0,2)
+        ax.set_yticks([0,0.5,1,1.5,2])
         ax.legend(loc = 'lower right', frameon = False, fontsize = fontsize-6)
         
 

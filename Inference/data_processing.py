@@ -30,15 +30,29 @@ class Multicellular_data:
         
     def bootstrapp_data(self):
         
-        random_index = self.rng.choice(np.arange(0,self.N_part), self.N_part, replace = True)
+        nonempty_arrays = []
+        for i in range(self.N_part):
+            if len(np.where(np.isnan(self.Data_array[i].flatten())==False)[0])>0:
+                nonempty_arrays.append(i)
+        nonempty_arrays = np.array(nonempty_arrays)
         
-        self.Data_array_bootstrapped = np.zeros_like(self.Data_array)
-        self.Velocity_array_bootstrapped = np.zeros_like(self.Velocity_array)
-        
-        for i_boot,i in enumerate(random_index):
+        if len(nonempty_arrays) > 0:
             
-            self.Data_array_bootstrapped[i_boot] = self.Data_array[i]
-            self.Velocity_array_bootstrapped[i_boot] = self.Velocity_array[i]
+            random_index = self.rng.choice(nonempty_arrays, self.N_part, replace = True)
+            
+            self.Data_array_bootstrapped = np.zeros_like(self.Data_array)
+            self.Velocity_array_bootstrapped = np.zeros_like(self.Velocity_array)
+            
+            for i_boot,i in enumerate(random_index):
+                
+                self.Data_array_bootstrapped[i_boot] = self.Data_array[i]
+                self.Velocity_array_bootstrapped[i_boot] = self.Velocity_array[i]
+            
+            self.enough_data = True
+        
+        else:
+            self.enough_data = False
+
             
     
     def calculate_velocities(self, array):

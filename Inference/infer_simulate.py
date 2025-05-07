@@ -195,7 +195,7 @@ class InferencePerformer:
         
         failed = 0
         count = 0
-        while count < repeats and failed < 50:
+        while count < repeats and failed < 10:
 
             gamma_m = factor
             tau = tau_inf
