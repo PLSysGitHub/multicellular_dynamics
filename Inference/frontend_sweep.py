@@ -56,7 +56,7 @@ def configure_logging(name):
     return log_filename
     
      
-inference_ID = 'final_sweep_density_average_v2'
+inference_ID = 'final_sweep_density_average_v3'
 
 log_filename = configure_logging(inference_ID)
 logger = logging.getLogger()
@@ -116,14 +116,14 @@ all_kernel_functions = [kernel_function_poly_dx, kernel_function_poly_v, kernel_
    
 def partial_inference_simulation(iteration):
         
-    iteration, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory, density, N_cell = tasks[iteration]
+    iteration, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory, density, N_cell, d_N, d_N_sim = tasks[iteration]
     
     data_path = f"experimental_data/lanes_{cell_type}/Data_full.npy"
     Data_full_exp = np.load(data_path)
     deltat_exp = 1/6
     kernels_1 = []
   
-    Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide, density, N_cell)
+    Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide, density, N_cell, d_N)
     processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_data_mem_zero, v0 = Data_exp.convert_data_to_ULI(percentile)
     
     if force_type == "g(dx,vi,vj)_poly":
@@ -191,10 +191,10 @@ def partial_inference_simulation(iteration):
     if mode_simulate:
     
         # Simulation of inferred dynamics
-        Data_array_sim, time_sim, time_sim_oversampled = Inference.perform_simulations(N_particles, oversample, repeats, factor_divide, rate, N_max)
+        Data_array_sim, time_sim, time_sim_oversampled = Inference.perform_simulations(N_particles, oversample, repeats, factor_divide, rate, N_max, d_N_sim)
         Data_array_sim_oversampled = Data_array_sim[:,::oversample]*factor_divide
 
-        Data_sim = Multicellular_data(Data_array_sim_oversampled, Inference.dt_sim*oversample, tau_inf, factor, factor_divide, density, N_cell)
+        Data_sim = Multicellular_data(Data_array_sim_oversampled, Inference.dt_sim*oversample, tau_inf, factor, factor_divide, density, N_cell, d_N)
         
         # Calculation of predicted statistics
         cutoff = v0
@@ -214,12 +214,12 @@ def partial_inference_simulation(iteration):
 
 def compute_experimental_statistics(i):
     
-    iteration, cell_type, percentile, tau_inf, factor, factor_divide, density, N_cell = tasks_exp_stat[i]
+    iteration, cell_type, percentile, tau_inf, factor, factor_divide, density, N_cell, d_N = tasks_exp_stat[i]
     
     data_path = f"experimental_data/lanes_{cell_type}/Data_full.npy"
     Data_full_exp = np.load(data_path)
     deltat_exp = 1/6
-    Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide, density, N_cell)
+    Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide, density, N_cell, d_N)
     processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_data_mem_zero,v0 = Data_exp.convert_data_to_ULI(percentile)
     cutoff = v0
      
@@ -347,7 +347,7 @@ n_forces = len(all_force_types)
 
 all_orders = np.array([1])
 
-N_exps = np.array([3,4])
+N_exps = np.array([4])
 #N_exps = np.array([4])
 exponentials = {1: np.array([15])/factor_divide,
                 2: np.array([10,25])/factor_divide,
@@ -369,7 +369,7 @@ thresh_vel = 0
 dT = 5
 
 N_cells = [3,5,7,9,11,13]
-#N_cells = [9]
+d_N = 1
 
 mode_calculate_experimental_statistics = True
 mode_resimulate = True
@@ -384,7 +384,7 @@ for i,cell_type in enumerate(cell_types):
     for l,percentile in enumerate(percentiles):
         for memory_params in np.arange(1):
             for N_cell in N_cells:
-                    
+                
                 repeats = int(50/N_cell)
                 
                 if cell_type == "MCF10A":
@@ -398,10 +398,12 @@ for i,cell_type in enumerate(cell_types):
                         
                     if cell_division:
                         N_particles = 4
+                        d_N_sim = 1
                         N_max = 14
                         rate = 0.013
                     else:
                         N_particles = N_cell
+                        d_N_sim = d_N
                         N_max = 15
                         rate = 0
                         
@@ -416,10 +418,12 @@ for i,cell_type in enumerate(cell_types):
                         
                     if cell_division:
                         N_particles = 3
+                        d_N_sim = 1
                         N_max = 10
                         rate = 0.016
                     else:
                         N_particles = N_cell
+                        d_N_sim = d_N
                         N_max = 15
                         rate = 0
                     
@@ -434,10 +438,12 @@ for i,cell_type in enumerate(cell_types):
 
                     if cell_division:
                         N_particles = 4
+                        d_N_sim = 1
                         N_max = 6
                         rate = 0.015
                     else:
                         N_particles = N_cell
+                        d_N_sim = d_N
                         N_max = 15
                         rate = 0
                     
@@ -448,11 +454,11 @@ for i,cell_type in enumerate(cell_types):
                 data_path = f"experimental_data/lanes_{cell_type}/Data_full.npy"
                 Data_full_exp = np.load(data_path)
                 deltat_exp = 1/6
-                Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide, density, N_cell)
+                Data_exp = Multicellular_data(Data_full_exp, deltat_exp, tau_inf, factor, factor_divide, density, N_cell, d_N)
                 
                 if Data_exp.enough_data:
                     
-                    processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_data_mem_zero,v0 = Data_exp.convert_data_to_ULI(percentile)
+                    processed_ULI_data, processed_ULI_data_mem, T_data, boundary_centre, processed_data_mem_zero, v0 = Data_exp.convert_data_to_ULI(percentile)
                     cutoff = v0
                     Experimental_statistics = StatisticCalculator(Data_exp, True, False, N_boot)
                     
@@ -460,7 +466,7 @@ for i,cell_type in enumerate(cell_types):
                         
                         logging.info(f"Now calculating experimental statistics for {cell_type}, {percentile}th percentile and {N_cell} number of cells!")
                         
-                        tasks_exp_stat = [(iteration, cell_type, percentile, tau_inf, factor, factor_divide, density, N_cell) for iteration in range(N_boot)]
+                        tasks_exp_stat = [(iteration, cell_type, percentile, tau_inf, factor, factor_divide, density, N_cell, d_N) for iteration in range(N_boot)]
                         
                         with Pool(processes=N_boot) as p:
                             p.map(compute_experimental_statistics, np.arange(N_boot))
@@ -469,7 +475,7 @@ for i,cell_type in enumerate(cell_types):
                         all_autocorrelation_results, all_velocity_correlation, all_distance_distribution, all_velocity_pdf, all_sliding_statistics, all_behavior_stats, all_flocking_speed_pdf = load_statistics(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}_N_cell_{N_cell}', N_boot)
                 
                         autocorrelation_results_bootstrapped = [autocorrelation_results[0], np.nanmean(all_autocorrelation_results, axis = 0), np.nanstd(all_autocorrelation_results, axis = 0)]
-                        velocity_correlation_bootstrapped = [velocity_correlation[0], np.nanmean(all_velocity_correlation, axis = 0), np.nanstd(all_velocity_correlation, axis = 0)]
+                        velocity_correlation_bootstrapped = [velocity_correlation[0], np.nanmean(all_velocity_correlation, axis = 0), np.nanstd(all_velocity_correlation, axis = 0), velocity_correlation[3]]
                         distance_distribution_bootstrapped = [distance_distribution[0], np.nanmean(all_distance_distribution, axis = 0), np.nanstd(all_distance_distribution, axis = 0)]
                         velocity_pdf_bootstrapped = [velocity_pdf[0], np.nanmean(all_velocity_pdf, axis = 0), np.nanstd(all_velocity_pdf, axis = 0)]
                         sliding_statistics_bootstrapped = [np.nanmean(all_sliding_statistics, axis = 0), sliding_statistics[1], sliding_statistics[2], sliding_statistics[3], np.nanstd(all_sliding_statistics, axis = 0)]
@@ -555,7 +561,7 @@ for i,cell_type in enumerate(cell_types):
                                         identifyer = f'cell_type={cell_type}_force_type={force_type}_order={order}_N_exp={N_exp}_percentile_{percentile}_tau_{tau_inf}_beta_{factor}_N_cell_{N_cell}'
                                         mode_simulate = False
                                         tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats, 
-                                                  bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory, density, N_cell) for i in range(N_boot)]
+                                                  bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory, density, N_cell, d_N, d_N_sim) for i in range(N_boot)]
                     
                                         with Pool(processes=N_boot) as p:
                                             p.map(partial_inference_simulation, np.arange(N_boot))
@@ -643,7 +649,7 @@ for i,cell_type in enumerate(cell_types):
                                     
                                     mode_simulate = True
                                     tasks = [(i, kernels_2, cell_type, force_type, factor_divide, dim, inferred_model_directory, order, single_cell_order, N_exp, percentile, decay, tau_inf, factor, identifyer, N_particles, oversample, repeats,
-                                              bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory, density, N_cell) for i in range(N_boot)]
+                                              bins_v, bins_v2, bins_r, thresh_distance, n_cluster_thresh, thresh_flocking, thresh_vel, dT, mode_simulate, rate, N_max, memory, density, N_cell, d_N, d_N_sim) for i in range(N_boot)]
                     
                                     with Pool(processes=N_boot) as p:
                                         p.map(partial_inference_simulation, np.arange(N_boot))
@@ -658,7 +664,7 @@ for i,cell_type in enumerate(cell_types):
                                     Data_array_sim_oversampled = pickle.load(f)
                                     f.close()
                                     
-                                    Data_sim = Multicellular_data(Data_array_sim_oversampled, 1/6, tau_inf, factor, factor_divide, density, N_cell)
+                                    Data_sim = Multicellular_data(Data_array_sim_oversampled, 1/6, tau_inf, factor, factor_divide, density, N_cell, d_N)
                                     
                                     Simulation_statistics = StatisticCalculator(Data_sim, True, False, N_boot)
                                     autocorrelation_results_sim,velocity_correlation_sim,distance_distribution_sim,velocity_pdf_sim,sliding_statistics_sim,behavior_stats_sim, flocking_speed_pdf_sim = Simulation_statistics.run_statistic_calculation(bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel)
@@ -671,7 +677,7 @@ for i,cell_type in enumerate(cell_types):
                                     all_autocorrelation_results_sim, all_velocity_correlation_sim, all_distance_distribution_sim, all_velocity_pdf_sim, all_sliding_statistics_sim, all_behavior_stats_sim, all_flocking_speed_pdf_sim = load_statistics(predicted_statistics_directory_bootstrapp + '/Stats_inferred_'+identifyer, N_boot)
                                     
                                     autocorrelation_results_sim_bootstrapped = [autocorrelation_results_sim[0], np.nanmean(all_autocorrelation_results_sim, axis = 0), np.nanstd(all_autocorrelation_results_sim, axis = 0)]
-                                    velocity_correlation_sim_bootstrapped = [velocity_correlation_sim[0], np.nanmean(all_velocity_correlation_sim, axis = 0), np.nanstd(all_velocity_correlation_sim, axis = 0)]
+                                    velocity_correlation_sim_bootstrapped = [velocity_correlation_sim[0], np.nanmean(all_velocity_correlation_sim, axis = 0), np.nanstd(all_velocity_correlation_sim, axis = 0), velocity_correlation_sim[3]]
                                     distance_distribution_sim_bootstrapped = [distance_distribution_sim[0], np.nanmean(all_distance_distribution_sim, axis = 0), np.nanstd(all_distance_distribution_sim, axis = 0)]
                                     velocity_pdf_sim_bootstrapped = [velocity_pdf_sim[0], np.nanmean(all_velocity_pdf_sim, axis = 0), np.nanstd(all_velocity_pdf_sim, axis = 0)]
                                     sliding_statistics_sim_bootstrapped = [np.nanmean(all_sliding_statistics_sim, axis = 0), sliding_statistics_sim[1], sliding_statistics_sim[2], sliding_statistics_sim[3], np.nanstd(all_sliding_statistics_sim, axis = 0)]
@@ -699,7 +705,7 @@ for i,cell_type in enumerate(cell_types):
                                     Data_array_sim_oversampled = pickle.load(f)
                                     f.close()
                                     
-                                    Data_sim = Multicellular_data(Data_array_sim_oversampled, 1/6, tau_inf, factor, factor_divide, density, N_cell)
+                                    Data_sim = Multicellular_data(Data_array_sim_oversampled, 1/6, tau_inf, factor, factor_divide, density, N_cell, d_N)
             
                                     Simulation_statistics = StatisticCalculator(Data_sim, True, False, N_boot)
             

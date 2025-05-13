@@ -450,7 +450,7 @@ class Plotter:
         ax.spines['right'].set_linewidth(1.5)
         ax.tick_params(labelsize=14, length=6, width=1.5)
     
-        bins, bin_means, bin_sems = velocity_corr_results
+        bins, bin_means, bin_sems, mean_velocity = velocity_corr_results
         ax.plot(bins, bin_means, label=cell_type, lw=4, color=color, zorder = 2)
         ax.fill_between(bins, bin_means - bin_sems, bin_means + bin_sems, color=color, alpha=0.3, zorder = 2)
     

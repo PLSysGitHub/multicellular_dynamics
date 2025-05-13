@@ -344,8 +344,8 @@ MDAMB231_parameters_non_reci2 = {'cell_type': 'MDA-MB-231', 'percentile': 99, 'm
 
 #HT1080_parameters = {'cell_type': 'MCF10A', 'percentile': 99, 'memory_params': 0, 'order': 1, 'force_type': "g(dx,dv)_poly", 'N_exp': 4}
 
-#all_parameters = [MCF10A_parameters,MDAMB231_parameters_reci,MDAMB231_parameters_non_reci1,MDAMB231_parameters_non_reci2]
-all_parameters = [MCF10A_parameters]
+all_parameters = [MDAMB231_parameters_reci,MDAMB231_parameters_non_reci1,MDAMB231_parameters_non_reci2]
+#all_parameters = [MCF10A_parameters]
 
 
 exponentials = {1: np.array([15])/factor_divide,
@@ -366,8 +366,8 @@ thresh_flocking = 0.5
 thresh_vel = 0
 dT = 5
 
-#N_cells = [3,5,7,9,11,13]
-N_cells = [5]
+N_cells = [3,5,7,9,11,13]
+#N_cells = [5]
 
 mode_calculate_experimental_statistics = True
 mode_resimulate = True
@@ -469,7 +469,7 @@ for i,params in enumerate(all_parameters):
                 all_autocorrelation_results, all_velocity_correlation, all_distance_distribution, all_velocity_pdf, all_sliding_statistics, all_behavior_stats, all_flocking_speed_pdf = load_statistics(experimental_stats_directory+'/'+f'Experimental_statistics_cell_type_{cell_type}_v0_{v0}_N_cell_{N_cell}', N_boot)
         
                 autocorrelation_results_bootstrapped = [autocorrelation_results[0], np.nanmean(all_autocorrelation_results, axis = 0), np.nanstd(all_autocorrelation_results, axis = 0)]
-                velocity_correlation_bootstrapped = [velocity_correlation[0], np.nanmean(all_velocity_correlation, axis = 0), np.nanstd(all_velocity_correlation, axis = 0)]
+                velocity_correlation_bootstrapped = [velocity_correlation[0], np.nanmean(all_velocity_correlation, axis = 0), np.nanstd(all_velocity_correlation, axis = 0), velocity_correlation[3]]
                 distance_distribution_bootstrapped = [distance_distribution[0], np.nanmean(all_distance_distribution, axis = 0), np.nanstd(all_distance_distribution, axis = 0)]
                 velocity_pdf_bootstrapped = [velocity_pdf[0], np.nanmean(all_velocity_pdf, axis = 0), np.nanstd(all_velocity_pdf, axis = 0)]
                 sliding_statistics_bootstrapped = [np.nanmean(all_sliding_statistics, axis = 0), sliding_statistics[1], sliding_statistics[2], sliding_statistics[3], np.nanstd(all_sliding_statistics, axis = 0)]
@@ -670,7 +670,7 @@ for i,params in enumerate(all_parameters):
                     all_autocorrelation_results_sim, all_velocity_correlation_sim, all_distance_distribution_sim, all_velocity_pdf_sim, all_sliding_statistics_sim, all_behavior_stats_sim, all_flocking_speed_pdf_sim = load_statistics(predicted_statistics_directory_bootstrapp + '/Stats_inferred_'+identifyer, N_boot)
                     
                     autocorrelation_results_sim_bootstrapped = [autocorrelation_results_sim[0], np.nanmean(all_autocorrelation_results_sim, axis = 0), np.nanstd(all_autocorrelation_results_sim, axis = 0)]
-                    velocity_correlation_sim_bootstrapped = [velocity_correlation_sim[0], np.nanmean(all_velocity_correlation_sim, axis = 0), np.nanstd(all_velocity_correlation_sim, axis = 0)]
+                    velocity_correlation_sim_bootstrapped = [velocity_correlation_sim[0], np.nanmean(all_velocity_correlation_sim, axis = 0), np.nanstd(all_velocity_correlation_sim, axis = 0), velocity_correlation_sim[3]]
                     distance_distribution_sim_bootstrapped = [distance_distribution_sim[0], np.nanmean(all_distance_distribution_sim, axis = 0), np.nanstd(all_distance_distribution_sim, axis = 0)]
                     velocity_pdf_sim_bootstrapped = [velocity_pdf_sim[0], np.nanmean(all_velocity_pdf_sim, axis = 0), np.nanstd(all_velocity_pdf_sim, axis = 0)]
                     sliding_statistics_sim_bootstrapped = [np.nanmean(all_sliding_statistics_sim, axis = 0), sliding_statistics_sim[1], sliding_statistics_sim[2], sliding_statistics_sim[3], np.nanstd(all_sliding_statistics_sim, axis = 0)]

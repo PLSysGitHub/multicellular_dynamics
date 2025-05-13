@@ -1,14 +1,14 @@
 import numpy as np
 
 class Multicellular_data:
-    def __init__(self, Data_array, deltat, tau_inf, factor, factor_divide, density, N_cells):
+    def __init__(self, Data_array, deltat, tau_inf, factor, factor_divide, density, N_cells, d_N):
         
         self.rng = np.random.default_rng()
         self.Data_array = Data_array
         self.N_part = self.Data_array.shape[0]
         self.density = density
         self.N_cells = N_cells
-        
+        self.d_N = d_N
         self.preprocess_and_mirror_data() # KEEEEEPP HEEEEERRREEEE
         
         self.N_part_mirrored = int(self.Data_array.shape[0]*2)
@@ -94,7 +94,7 @@ class Multicellular_data:
                     positions = self.Data_array[exp,t,:,0]
                     index_clean = np.where(np.isnan(positions) == False)[0]
                     N_real_cells = len(index_clean)
-                    if N_real_cells > self.N_cells-2 and N_real_cells < self.N_cells+2:
+                    if N_real_cells > self.N_cells-(self.d_N+1) and N_real_cells < self.N_cells+(self.d_N+1):
                         filtered_data[exp, t, :, 0] = positions
             
             self.Data_array = filtered_data

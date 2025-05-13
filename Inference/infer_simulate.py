@@ -42,7 +42,7 @@ class InferencePerformer:
         self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef = self.extract_coefficients(self.F_coefficients, self.basis['kernels_cohesion'], self.basis['kernels_alignment'])
         self.inference_results = [self.dim, self.order, self.coef_kernel2, self.coef_kernel1, self.boundary_coef, self.single_cell_coef, self.D_coefficients]
     
-    def perform_simulations(self, N_particles, oversample, repeats, factor_divide, rate, N_max):
+    def perform_simulations(self, N_particles, oversample, repeats, factor_divide, rate, N_max, d_N):
         
         self.dt_sim = self.deltat / oversample  # Time step size
         N_steps = self.timesteps * oversample  # Number of time steps
@@ -51,10 +51,10 @@ class InferencePerformer:
         
         if self.D_ansatz == None:
             noise_std = np.sqrt(2 * self.D_coefficients[0][0]) * (1 / np.sqrt(self.dt_sim))  # Standard deviation of the noise
-            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate, N_max, prerun = prerun)
+            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, noise_std, factor_divide, rate, N_max, prerun = prerun, d_N = d_N)
         
         else:
-            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, None, factor_divide, rate, N_max, D_ansatz = self.D_ansatz, prerun = prerun)
+            self.Data_array_sim, self.Velocity_array_sim, succes = self.simulate_cells_cell_division(self.F_ansatz, repeats, N_steps, N_particles, self.dim, self.factor, self.tau_inf, self.dt_sim, None, factor_divide, rate, N_max, D_ansatz = self.D_ansatz, prerun = prerun, d_N = d_N)
 
 
         self.time_sim = np.arange(0,N_steps)*self.dt_sim
@@ -187,7 +187,7 @@ class InferencePerformer:
         return pos_stat_list, v_stat_list, True
     
     
-    def simulate_cells_cell_division(self, F_ansatz, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide, rate = 0.016, N_max = 10, D_ansatz = None, prerun = 0):
+    def simulate_cells_cell_division(self, F_ansatz, repeats, N, N_particles, dim, factor, tau_inf, dt_sim, noise_std, factor_divide, rate = 0.016, N_max = 10, D_ansatz = None, prerun = 0, d_N = 1):
         
         
         v_stat_list = np.zeros((repeats, N, N_max, dim))
@@ -208,7 +208,7 @@ class InferencePerformer:
                 cutoff_index = max_memory_steps
             memory_kernel_values_cutoff = memory_kernel_values[:cutoff_index]
 
-            number_of_particles = np.random.choice(np.array([N_particles-1, N_particles, N_particles+1]))
+            number_of_particles = int(np.random.choice(np.arange(N_particles-d_N, N_particles+d_N+1,1)))
             pos_x = self.rng.uniform(20,460, size = (number_of_particles, dim))/factor_divide
             vel_x = np.zeros((number_of_particles, dim))
 
