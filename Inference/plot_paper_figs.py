@@ -108,7 +108,7 @@ class Plotter:
         ax.spines['left'].set_linewidth(outline_width)
         ax.spines['right'].set_linewidth(outline_width)
         ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
-    
+        
         bins, bin_means, bin_sems = velocity_corr_results
         ax.plot(bins, bin_means, label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
         ax.fill_between(bins, bin_means - bin_sems, bin_means + bin_sems, color=color, alpha=alpha, zorder = 2)

@@ -56,7 +56,7 @@ def configure_logging(name):
     return log_filename
     
      
-inference_ID = 'final_sweep_density_average_v3'
+inference_ID = 'final_sweep_density_average_v4'
 
 log_filename = configure_logging(inference_ID)
 logger = logging.getLogger()
@@ -324,32 +324,29 @@ def load_statistics(path, N_boot):
 
 
 single_cell_order = 1
-cell_types = ["MDA-MB-231","MCF10A"]     
-#cell_types = ["HT1080"]           
+cell_types = ["MDA-MB-231","MCF10A", "HT1080"]             
 dim = 1
 factor_divide = 500
 memory = True
 density = True
 cell_division = True
 
-repeats = 20
+repeats = 30
 oversample = 10
-N_boot = 128
+N_boot = 100
     
 percentiles = np.array([99])
-#percentiles = np.array([99])
 n_percentiles = len(percentiles)
 
 decay = 5
 
 all_force_types = ["g(dv)_poly", "g(dx,dv)_poly", "g(vj)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly", "g(vi)_poly", "g(dx,vi)_poly", "g(dx)_poly"]
-#all_force_types = ["g(dv)_poly"]
 n_forces = len(all_force_types)
 
-all_orders = np.array([1])
+all_orders = np.array([1,3])
 
-N_exps = np.array([4])
-#N_exps = np.array([4])
+N_exps = np.array([1,2,3,4,5])
+
 exponentials = {1: np.array([15])/factor_divide,
                 2: np.array([10,25])/factor_divide,
                 3: np.array([5,15,25])/factor_divide,
@@ -370,7 +367,7 @@ thresh_vel = 0
 dT = 5
 
 N_cells = [6]
-d_N = 3
+d_N = 4
 
 mode_calculate_experimental_statistics = True
 mode_resimulate = True
@@ -383,7 +380,7 @@ iter_count = 1
 
 for i,cell_type in enumerate(cell_types):
     for l,percentile in enumerate(percentiles):
-        for memory_params in np.arange(1):
+        for memory_params in np.arange(2):
             for N_cell in N_cells:
                     
                 if cell_type == "MCF10A":

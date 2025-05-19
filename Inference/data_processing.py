@@ -61,6 +61,7 @@ class Multicellular_data:
         for k in range(array.shape[0]):
             for t in range(1, self.timesteps-1):
                 Velocity_array[k, t, :, 0] = (array[k, t+1, :, 0] - array[k, t, :, 0]) / self.deltat
+                Velocity_array[k, t, :, 1] = (array[k, t+1, :, 1] - array[k, t, :, 1]) / self.deltat
         Velocity_array[Velocity_array== 0] = np.nan
         return Velocity_array
     
@@ -91,11 +92,13 @@ class Multicellular_data:
             for exp in range(N_part):
                 for t in range(N):
 
-                    positions = self.Data_array[exp,t,:,0]
-                    index_clean = np.where(np.isnan(positions) == False)[0]
+                    x_positions = self.Data_array[exp,t,:,0]
+                    y_positions = self.Data_array[exp,t,:,1]
+                    index_clean = np.where(np.isnan(x_positions) == False)[0]
                     N_real_cells = len(index_clean)
                     if N_real_cells > self.N_cells-(self.d_N+1) and N_real_cells < self.N_cells+(self.d_N+1):
-                        filtered_data[exp, t, :, 0] = positions
+                        filtered_data[exp, t, :, 0] = x_positions
+                        filtered_data[exp, t, :, 1] = y_positions
             
             self.Data_array = filtered_data
             

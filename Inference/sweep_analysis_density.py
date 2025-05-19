@@ -32,7 +32,7 @@ from pathos.multiprocessing import Pool
 
 plt.style.use('default')
 
-inference_ID = 'final_sweep_density_average_v2'
+inference_ID = 'final_sweep_density_average_v4'
 
 experimental_stats_directory = 'inference_results/experimental_statistics'
 mkdir(experimental_stats_directory)
@@ -230,7 +230,7 @@ dim = 1
 factor_divide = 500
 memory = True
 density = True
-cell_division = False
+cell_division = True
 
 oversample = 10
 repeats = 30
@@ -267,7 +267,7 @@ thresh_vel = 0
 dT = 5
 
 memory_params = 0
-N_cell = 11
+N_cell = 6
 
 #############################################################################################################################################################################
 #                                                                 Reduce the basis to a final inferrable basis
@@ -537,7 +537,7 @@ for i,cell_type in enumerate(cell_types):
     #ax.text(25.75, 0.5, '99th percentile', fontsize = 6, rotation = 90, color = 'red')
     #ax.text(26.75, 0.5, '100th percentile', fontsize = 6, rotation = 90, color = 'red')
     
-    plt.savefig(f'R2_summary_fig_{cell_type}_v6_{N_cell}.png', bbox_inches = "tight", transparent = True, dpi = 200)
+    plt.savefig(f'R2_summary_fig_{cell_type}_v8_{N_cell}.png', bbox_inches = "tight", transparent = True, dpi = 200)
     #plt.show()
     plt.close()  
 
@@ -614,7 +614,7 @@ for i,cell_type in enumerate(cell_types):
     #ax.text(25.75, 0.5, '99th percentile', fontsize = 6, rotation = 90, color = 'red')
     #ax.text(26.75, 0.5, '100th percentile', fontsize = 6, rotation = 90, color = 'red')
     
-    plt.savefig(f'R2_summary_fig_{cell_type}_v6_single_{N_cell}.png', bbox_inches = "tight", transparent = True, dpi = 200)
+    plt.savefig(f'R2_summary_fig_{cell_type}_v8_single_{N_cell}.png', bbox_inches = "tight", transparent = True, dpi = 200)
     #plt.show()
     plt.close() 
                 

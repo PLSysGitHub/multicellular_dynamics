@@ -387,6 +387,101 @@ class StatisticCalculator():
         return self.behavior_stats, self.flocking_speed_pdf, self.flocking_length_pdf
     
     
+    def calculate_behavior_statistics_cells_density(self, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins):
+        
+        N_cells = np.arange(3,15,2)
+        All_Collective_behaviors = np.zeros((len(N_cells),5))
+        
+        N_clusters = np.zeros((self.Data_array.shape[0],self.Data_array.shape[1]))
+        flocking_lengths = []
+        flocking_speeds = []
+        
+        for n,N_cell in enumerate(N_cells):
+            
+            n_flock = 0
+            n_creep = 0
+            n_slide = 0
+            n_quies = 0
+            n_cell = 0
+            
+            for exp in range(self.N_part):
+                for t in range(self.timesteps):
+    
+                    pos = self.Data_array[exp,t,:,0]
+                    vel = self.Velocity_array[exp,t,:,0]
+    
+                    index_clean = np.where(np.isnan(pos) == False)[0]
+                    clean_positions = pos[index_clean]
+                
+                    if (N_cell-2) < len(clean_positions) < (N_cell+2):
+                        
+                        n_cell += len(clean_positions)
+                        clustering = DBSCAN(eps=thresh_distance, min_samples=n_cluster_thresh).fit(clean_positions.reshape(-1,1))
+                        n_cluster = 0
+                        
+                        for cluster_id in np.arange(0,max(list(set(clustering.labels_)))+1):
+    
+                            cells_in_cluster = np.where(clustering.labels_ == cluster_id)[0]
+                            ind = np.where(np.in1d(pos, clean_positions[cells_in_cluster]))[0]
+    
+                            if len(cells_in_cluster) >= n_cluster_thresh:
+                                
+                                n_cluster += 1
+                                Local_order = []
+                                Local_rms = []
+    
+                                for delt in np.arange(t-dT,t+dT+1):
+                                    try:
+                                        vel = self.Velocity_array[exp,delt,:,0][ind]
+                                        Local_order.append(np.abs(np.nanmean(vel/np.abs(vel))))
+                                        Local_rms.append(np.sqrt(np.nanmean(vel**2)))
+                                    except IndexError:
+                                        continue
+    
+                                Local_order = np.nanmean(np.array(Local_order))
+                                Local_rms = np.nanmean(np.array(Local_rms))
+    
+                                if Local_order > thresh_flocking and Local_rms > thresh_vel:
+                                    n_flock += len(ind)
+                                    flocking_lengths.append(len(ind))
+                                    flocking_speeds.append(np.abs(np.nanmean(self.Velocity_array[exp,t,:,0][ind])))
+                                elif Local_order > thresh_flocking and Local_rms < thresh_vel:
+                                    n_creep += len(ind)
+                                elif Local_order < thresh_flocking and Local_rms > thresh_vel:
+                                    n_slide += len(ind)
+                                elif Local_order < thresh_flocking and Local_rms < thresh_vel:
+                                    n_quies += len(ind)
+                                    
+                        N_clusters[exp,t] = n_cluster
+            
+            Collective_behavior = np.zeros(5)
+            if n_cell > 0:
+                
+                Collective_behavior[0] = n_flock/n_cell
+                Collective_behavior[1] = n_creep/n_cell
+                Collective_behavior[2] = n_slide/n_cell
+                Collective_behavior[3] = n_quies/n_cell
+                Collective_behavior[4] = 1-np.sum(Collective_behavior[:4])
+                
+            All_Collective_behaviors[n] = Collective_behavior
+        
+        self.behavior_stats_density = [All_Collective_behaviors, np.ones_like(All_Collective_behaviors)*0.05] #these errors will be overwritten by the bootstrapped errors
+        
+        hist, bin_edges = np.histogram(np.array(flocking_speeds), bins=bins, density=True)
+        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+        hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_speeds))
+        self.flocking_speed_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_speeds))]
+        
+        bins = np.arange(0,60,1)
+        hist, bin_edges = np.histogram(np.array(flocking_lengths), bins=bins, density=True)
+        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+        hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_lengths))
+        self.flocking_length_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_lengths))]
+        
+        return self.behavior_stats_density
+    
+    
+    
     
 def compute_phase_space_coverage_2D(Positions, Velocities, x, y):
     
