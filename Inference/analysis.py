@@ -2,7 +2,7 @@ import numpy as np
 from sklearn.cluster import DBSCAN
 
 class StatisticCalculator():
-    def __init__(self, Multicellular_data, pairwise = True, bootstrapp = False, N_boot = 40):
+    def __init__(self, Multicellular_data, pairwise, bootstrapp, N_boot, N_cells, d_N):
         
         if bootstrapp:
             self.Data_array = Multicellular_data.Data_array_bootstrapped
@@ -18,6 +18,8 @@ class StatisticCalculator():
         self.time_exp_list = Multicellular_data.time_exp_list
         self.tau_inf = Multicellular_data.tau_inf
         self.factor = Multicellular_data.factor
+        self.N_cells = N_cells
+        self.d_N = d_N
         self.rng = np.random.default_rng()
         self.mean_velocity = np.nanmean(np.abs(self.Velocity_array).flatten())
         self.RMS_velocity = np.sqrt(np.nanmean(self.Velocity_array.flatten()**2))
@@ -28,7 +30,7 @@ class StatisticCalculator():
                    
             
     def run_statistic_calculation(self, bins_r, bins_v, bins_v2, cutoff, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel):
-        
+                    
         autocorrelation_results = self.velocity_autocorrelation()
         velocity_correlation = self.calculate_velocity_correlation_vs_distance(bins_r, cutoff)
         distance_distribution = self.calculate_distance_distribution()
@@ -36,26 +38,35 @@ class StatisticCalculator():
         velocity_pdf = self.calculate_velocity_pdf(bins_vel_pdf)
         sliding_statistics = self.calculate_sliding_statistics(distance_threshold=30)
         bins_v = np.linspace(0, cutoff, 4) 
-        behavior_stats,flocking_speed_pdf,flocking_length_pdf = self.calculate_behavior_statistics_cells(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins_vel_pdf)
+        behavior_stats,flocking_speed_pdf = self.calculate_behavior_statistics_cells(thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins_vel_pdf)
         
         return autocorrelation_results,velocity_correlation,distance_distribution,velocity_pdf,sliding_statistics,behavior_stats,flocking_speed_pdf
     
     
     def velocity_autocorrelation(self):
         
-        autocorrelation = np.zeros(self.timesteps)
-        autocorrelation_error = np.zeros(self.timesteps)
+        autocorrelation = np.zeros((len(self.N_cells),self.timesteps))
+        autocorrelation_error = np.zeros((len(self.N_cells),self.timesteps))
         
-        for tau in range(self.timesteps):
-            products = []
-            for k in range(self.N_part):
-                products += list(np.array([self.Velocity_array[k, t, :, 0] * self.Velocity_array[k, t+tau, :, 0] for t in range(self.timesteps-tau)]).flatten())
+        for n,N_cell in enumerate(self.N_cells):
+            for tau in range(self.timesteps):
+                products = []
+                for exp in range(self.N_part):
+                    for t in range(self.timesteps-tau):
+                    
+                        pos = self.Data_array[exp,t,:,0]
+                        index_clean = np.where(np.isnan(pos) == False)[0]
+                    
+                        if (N_cell-(self.d_N+1)) < len(index_clean) < (N_cell+(self.d_N+1)):
+                            
+                            products.append(self.Velocity_array[exp, t, :, 0] * self.Velocity_array[exp, t+tau, :, 0])
+                        
+
+                autocorrelation[n,tau] = np.nanmean(np.array(products))
+                autocorrelation_error[n,tau] = np.nanstd(np.array(products))/np.sqrt(len(products))
                 
-            autocorrelation[tau] = np.nanmean(np.array(products))
-            autocorrelation_error[tau] = np.nanstd(np.array(products))/np.sqrt(len(products))
-                
-        normalized_autocorrelation = autocorrelation / autocorrelation[0]
-        normalized_error = autocorrelation_error / autocorrelation[0]
+        normalized_autocorrelation = autocorrelation / autocorrelation[:,0][:,None]
+        normalized_error = autocorrelation_error / autocorrelation[:,0][:,None]
         
         self.autocorrelation_results = [np.arange(self.timesteps)*self.deltat, 
                                         normalized_autocorrelation, 
@@ -65,338 +76,200 @@ class StatisticCalculator():
     
     
     def calculate_velocity_correlation_vs_distance(self, bins, cutoff):
-        distances = []
-        correlations = []
-        for exp in range(self.N_part):
-            for t in range(self.timesteps):
-                for i in range(self.max_number_of_cells):
-                    for j in range(i+1, self.max_number_of_cells):
-
-                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+        
+        all_bin_means = []
+        all_bin_sems = []
+        
+        for n,N_cell in enumerate(self.N_cells):
+            
+            distances = []
+            correlations = []
+            vels = []
+            for exp in range(self.N_part):
+                for t in range(self.timesteps):
+                    pos = self.Data_array[exp,t,:,0]
+                    index_clean = np.where(np.isnan(pos) == False)[0]
+                
+                    if (N_cell-(self.d_N+1)) < len(index_clean) < (N_cell+(self.d_N+1)):
                         
-                        if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
-                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff and np.abs(self.Velocity_array[exp, t, j, 0]) < cutoff:
-                        
-                                distances.append(dist)
-                                correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
+                        for i in range(self.max_number_of_cells):
+                            vels.append(self.Velocity_array[exp,t,i,0])
+                            for j in range(i+1, self.max_number_of_cells):
+        
+                                dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                                
+                                if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
+                                    if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff and np.abs(self.Velocity_array[exp, t, j, 0]) < cutoff:
+                                
+                                        distances.append(dist)
+                                        correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
 
-        distances = np.array(distances)
-        correlations = np.array(correlations)
+            distances = np.array(distances)
+            correlations = np.array(correlations)
+            velocities = np.array(vels)
+            mean_speed = np.nanmean(np.abs(velocities))
+            
+            dbin = np.diff(bins)[0]
+            bin_means = np.zeros(len(bins[:-1]))*np.nan
+            bin_sems = np.zeros(len(bins[:-1]))*np.nan
+            
+            all_data_points = []
         
-        dbin = np.diff(bins)[0]
-        bin_means = np.zeros(len(bins[:-1]))*np.nan
-        bin_sems = np.zeros(len(bins[:-1]))*np.nan
+            for k in range(len(bins) - 1):
+                mask = (distances >= bins[k]) & (distances < bins[k + 1])
+                if len(mask)>0:
+                    all_data_points.append(correlations[mask])
+                    bin_means[k] = np.nanmean(correlations[mask])/mean_speed**2
+                    bin_sems[k] = np.nanstd(correlations[mask]) / (np.sqrt(np.sum(mask))*mean_speed**2)
+    
+                else:
+                    bin_means[k] = np.nan
+                    bin_sems[k] = np.nan
+                    
+            all_bin_means.append(bin_means)
+            all_bin_sems.append(bin_sems)
         
-        all_data_points = []
+        self.velocity_correlation = [bins[:-1]+dbin/2, np.stack(all_bin_means), np.stack(all_bin_sems), self.mean_velocity]
         
-        for k in range(len(bins) - 1):
-            mask = (distances >= bins[k]) & (distances < bins[k + 1])
-            if len(mask)>0:
-                all_data_points.append(correlations[mask])
-                bin_means[k] = np.nanmean(correlations[mask])
-                bin_sems[k] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
-
-            else:
-                bin_means[k] = np.nan
-                bin_sems[k] = np.nan
-        
-        self.velocity_correlation = [bins[:-1]+dbin/2, bin_means/self.mean_velocity**2, bin_sems/self.mean_velocity**2, self.mean_velocity]
         return self.velocity_correlation
     
     
     def calculate_distance_distribution(self):
  
         bins = np.arange(0,488,15)
+        all_pair_corrs = []
+        all_pair_corr_err = []
         
         def P0(x, data_full):
             a = -2 * 488**(-2)
             b = 2 / 488
             return a * x + b
         
-        distances = []
-        for exp in range(self.N_part):
-            for t in range(self.timesteps):
-                for i in range(self.max_number_of_cells):
-                    for j in range(i+1, self.max_number_of_cells):
-
-                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
-                        distances.append(dist)
+        for n,N_cell in enumerate(self.N_cells):
+            distances = []
+            for exp in range(self.N_part):
+                for t in range(self.timesteps):
+                    
+                    pos = self.Data_array[exp,t,:,0]
+                    index_clean = np.where(np.isnan(pos) == False)[0]
+                
+                    if (N_cell-(self.d_N+1)) < len(index_clean) < (N_cell+(self.d_N+1)):
                         
-        distances = np.array(distances)
-        hist, bin_edges = np.histogram(distances, bins=bins, density=True)
-        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
-        hist_sems = np.sqrt(hist) / np.sqrt(len(distances))
-
-        self.distance_distribution = [bin_centers, hist / P0(bin_centers, self.Data_array), hist_sems / P0(bin_centers, self.Data_array)]
+                        for i in range(self.max_number_of_cells):
+                            for j in range(i+1, self.max_number_of_cells):
+        
+                                dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                                distances.append(dist)
+                        
+            distances = np.array(distances)
+            hist, bin_edges = np.histogram(distances, bins=bins, density=True)
+            bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+            hist_sems = np.sqrt(hist) / np.sqrt(len(distances))
+            pair_corr = hist / P0(bin_centers, self.Data_array)
+            pair_corr_err = hist_sems / P0(bin_centers, self.Data_array)
+            
+            all_pair_corrs.append(pair_corr)
+            all_pair_corr_err.append(pair_corr_err)
+            
+        self.distance_distribution = [bin_centers, np.stack(all_pair_corrs), np.stack(all_pair_corr_err)]
+        
         return self.distance_distribution
     
     
     def calculate_velocity_pdf(self, bins):
-        vel_data = np.abs(self.Velocity_array.flatten())
-        vel_data = vel_data[~np.isnan(vel_data)]
         
-        hist, bin_edges = np.histogram(vel_data, bins=bins, density=True)
-        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
-        hist_sems = np.sqrt(hist) / np.sqrt(len(vel_data))
-
-        self.velocity_pdf = [bin_centers, hist, hist_sems]
+        all_hists = []
+        all_hist_sems = []
+        all_bin_centers = []
+        
+        for n,N_cell in enumerate(self.N_cells):
+            velocities = []
+            for exp in range(self.N_part):
+                for t in range(self.timesteps):
+                    
+                    pos = self.Data_array[exp,t,:,0]
+                    index_clean = np.where(np.isnan(pos) == False)[0]
+                
+                    if (N_cell-(self.d_N+1)) < len(index_clean) < (N_cell+(self.d_N+1)):
+                        velocities.append(self.Velocity_array[exp,t,:,0])
+                        
+            
+            vel_data = np.abs(np.array(velocities)).flatten()
+            vel_data = vel_data[np.where(np.isnan(vel_data) == False)[0]]
+            
+            hist, bin_edges = np.histogram(vel_data, bins=bins, density=True)
+            bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
+            hist_sems = np.sqrt(hist) / np.sqrt(len(vel_data))
+            
+            all_hists.append(hist)
+            all_hist_sems.append(hist_sems)
+            all_bin_centers.append(bin_centers)
+            
+        self.velocity_pdf = [np.stack(all_bin_centers), np.stack(all_hists), np.stack(all_hist_sems)]
         return self.velocity_pdf
     
     def calculate_sliding_statistics(self, distance_threshold=30):
         
-        sliding_events_sum, total_proximity_time, sliding_events, proximity_times = self.calculate_sliding_and_proximity(distance_threshold)
-        sliding_frequency = np.sum(sliding_events_sum) / (np.sum(total_proximity_time)+1E-20)
-        total_sliding_events = np.sum(sliding_events_sum)
-        total_proximity_times = np.sum(total_proximity_time)
-        dots = np.sum(sliding_events, axis=-1) / (np.sum(proximity_times, axis=(-1, -2))+1E-20)
-        sliding_frequency_error = 0.1
-
-        self.sliding_statistics = [sliding_frequency, total_sliding_events, total_proximity_times, dots, sliding_frequency_error]
+        sliding_events, proximity_times = self.calculate_sliding_and_proximity(distance_threshold)
+        all_sliding_frequencies = []
+        all_proximity_times = []
+        all_total_sliding_events = []
+        all_sliding_frequency_errors = []
+        
+        for n,N_cell in enumerate(self.N_cells):
+            
+            sliding_frequency = np.sum(sliding_events[n]) / ((np.sum(proximity_times[n])+1E-20)/2)
+            all_sliding_frequencies.append(sliding_frequency)
+            all_proximity_times.append((np.sum(proximity_times[n])+1E-20)/2)
+            all_total_sliding_events.append(np.sum(sliding_events[n]))
+            all_sliding_frequency_errors.append(0.1)
+            
+        self.sliding_statistics = [np.array(all_sliding_frequencies), np.array(all_total_sliding_events), np.array(all_proximity_times), np.array(all_sliding_frequency_errors)]
         return self.sliding_statistics
 
     
     def calculate_sliding_and_proximity(self, distance_threshold=30):
-        sliding_events = np.zeros((self.N_part, self.timesteps-1), dtype=int)
-        proximity_times = np.zeros((self.N_part, self.max_number_of_cells, self.max_number_of_cells))
+        
+        sliding_events = np.zeros((len(self.N_cells), self.N_part, self.timesteps-1), dtype=int)
+        proximity_times = np.zeros((len(self.N_cells), self.N_part, self.max_number_of_cells, self.max_number_of_cells))
 
         Data_array = self.Data_array
-            
-        for exp in range(self.N_part):
-            for t in range(1, self.timesteps):
+        for n,N_cell in enumerate(self.N_cells):
+            for exp in range(self.N_part):
+                for t in range(1, self.timesteps):
+                    positions_prev = Data_array[exp, t-1, :, 0]
+                    positions_curr = Data_array[exp, t, :, 0]
+                    
+                    index_clean = np.where(np.isnan(positions_curr) == False)[0]
                 
-                positions_prev = Data_array[exp, t-1, :, 0]
-                positions_curr = Data_array[exp, t, :, 0]
-
-                for i in range(self.max_number_of_cells):
-                    for j in range(i+1, self.max_number_of_cells):
-                        if (positions_prev[i] < positions_prev[j] and positions_curr[i] > positions_curr[j]) or \
-                           (positions_prev[i] > positions_prev[j] and positions_curr[i] < positions_curr[j]):
-                            sliding_events[exp, t-1] += 1
-
-                for i in range(self.max_number_of_cells):
-                    for j in range(i+1, self.max_number_of_cells):
-                        if abs(positions_curr[i] - positions_curr[j]) < distance_threshold:
-                            proximity_times[exp, i, j] += 1/6
-                            proximity_times[exp, j, i] += 1/6
-
-        total_proximity_time = np.sum(proximity_times, axis=(1, 2)) / 2
-        sliding_events_sum = np.sum(sliding_events, axis=0)
-
-        return sliding_events_sum, total_proximity_time, sliding_events, proximity_times / 2
+                    if (N_cell-(self.d_N+1)) < len(index_clean) < (N_cell+(self.d_N+1)):
     
-    def calculate_velocity_correlation_vs_distance_velocity(self, bins_r, bins_v, cutoff):
-        distances = []
-        correlations = []
-        speeds = []
-
-        for exp in range(self.N_part):
-            for t in range(self.timesteps):
-                for i in range(self.max_number_of_cells):
-                    for j in range(i+1, self.max_number_of_cells):
-
-                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
-                        
-                        if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
-                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff and np.abs(self.Velocity_array[exp, t, j, 0]) < cutoff:
-                        
-                                distances.append(dist)
-                                correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
-                                speeds.append(np.abs(self.Velocity_array[exp, t, i, 0]))
-
-        distances = np.array(distances)
-        correlations = np.array(correlations)
-        speeds = np.array(speeds)
-                
-        dbinr = np.diff(bins_r)[0]
-        dbinv = np.diff(bins_v)[0]
-        bin_means = np.zeros((len(bins_r)-1, len(bins_v)-1))*np.nan
-        bin_sems = np.zeros((len(bins_r)-1, len(bins_v)-1))*np.nan
-
-        for k in range(len(bins_r) - 1):
-            for l in range(len(bins_v) - 1):
-                
-                mask_r = (distances >= bins_r[k]) & (distances < bins_r[k + 1])
-                mask_v = (speeds >= bins_v[l]) & (speeds < bins_v[l + 1])
-                mask = np.logical_and(mask_r, mask_v)
-                               
-                if len(mask)>0:
-                    bin_means[k,l] = np.nanmean(correlations[mask])
-                    bin_sems[k,l] = np.nanstd(correlations[mask]) / np.sqrt(np.sum(mask))
-                else:
-                    bin_means[k,l] = np.nan
-                    bin_sems[k,l] = np.nan
-                
-        self.velocity_correlation_velocity = [bins_r[:-1]+dbinr/2, bins_v[:-1]+dbinv/2, bin_means, bin_sems]
-        return self.velocity_correlation_velocity
-    
-    
-    def calculate_behavior_statistics(self, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel):
+                        for i in range(self.max_number_of_cells):
+                            for j in range(i+1, self.max_number_of_cells):
+                                if (positions_prev[i] < positions_prev[j] and positions_curr[i] > positions_curr[j]) or \
+                                   (positions_prev[i] > positions_prev[j] and positions_curr[i] < positions_curr[j]):
+                                    sliding_events[n,exp, t-1] += 1
         
-        n_flock = 0
-        n_creep = 0
-        n_slide = 0
-        n_quies = 0
-        n_cluster_list = 0
-        
-        N_clusters = np.zeros((self.Data_array.shape[0],self.Data_array.shape[1]))
-        
-        for exp in range(self.N_part):
-            for t in range(self.timesteps):
+                        for i in range(self.max_number_of_cells):
+                            for j in range(i+1, self.max_number_of_cells):
+                                if abs(positions_curr[i] - positions_curr[j]) < distance_threshold:
+                                    proximity_times[n,exp, i, j] += 1/6
+                                    proximity_times[n,exp, j, i] += 1/6
 
-                pos = self.Data_array[exp,t,:,0]
-                vel = self.Velocity_array[exp,t,:,0]
+        return sliding_events, proximity_times
 
-                index_clean = np.where(np.isnan(pos) == False)[0]
-                clean_positions = pos[index_clean]
-
-                if len(clean_positions) > 0:
-
-                    clustering = DBSCAN(eps=thresh_distance, min_samples=n_cluster_thresh).fit(clean_positions.reshape(-1,1))
-                    n_cluster = 0
-
-                    for cluster_id in np.arange(0,max(list(set(clustering.labels_)))+1):
-
-                        cells_in_cluster = np.where(clustering.labels_ == cluster_id)[0]
-                        ind = np.where(np.in1d(pos, clean_positions[cells_in_cluster]))[0]
-
-                        if len(cells_in_cluster) >= n_cluster_thresh:
-                            n_cluster += 1
-                            n_cluster_list += 1
-
-                            Local_order = []
-                            Local_rms = []
-
-                            for delt in np.arange(t-dT,t+dT+1):
-                                try:
-                                    vel = self.Velocity_array[exp,delt,:,0][ind]
-                                    Local_order.append(np.abs(np.nanmean(vel/np.abs(vel))))
-                                    Local_rms.append(np.sqrt(np.nanmean(vel**2)))
-                                except IndexError:
-                                    continue
-
-                            Local_order = np.nanmean(np.array(Local_order))
-                            Local_rms = np.nanmean(np.array(Local_rms))
-
-                            if Local_order > thresh_flocking and Local_rms > thresh_vel:
-                                n_flock += 1
-                            elif Local_order > thresh_flocking and Local_rms < thresh_vel:
-                                n_creep += 1
-                            elif Local_order < thresh_flocking and Local_rms > thresh_vel:
-                                n_slide += 1
-                            elif Local_order < thresh_flocking and Local_rms < thresh_vel:
-                                n_quies += 1
-
-                    N_clusters[exp,t] = n_cluster
-         
-        Collective_behavior = np.zeros(4)
-        if n_cluster_list > 0:
-            Collective_behavior[0] = n_flock/n_cluster_list
-            Collective_behavior[1] = n_creep/n_cluster_list
-            Collective_behavior[2] = n_slide/n_cluster_list
-            Collective_behavior[3] = n_quies/n_cluster_list
-        
-        self.behavior_stats = [Collective_behavior, n_cluster_list, N_clusters, np.array([0.05,0.05,0.05,0.05])] #these errors will be overwritten by the bootstrapped errors
-        
-        return self.behavior_stats
     
     
     def calculate_behavior_statistics_cells(self, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins):
         
-        n_flock = 0
-        n_creep = 0
-        n_slide = 0
-        n_quies = 0
-        n_cell = 0
+
+        All_Collective_behaviors = np.zeros((len(self.N_cells),5))
         
         N_clusters = np.zeros((self.Data_array.shape[0],self.Data_array.shape[1]))
         flocking_lengths = []
         flocking_speeds = []
         
-        for exp in range(self.N_part):
-            for t in range(self.timesteps):
-
-                pos = self.Data_array[exp,t,:,0]
-                vel = self.Velocity_array[exp,t,:,0]
-
-                index_clean = np.where(np.isnan(pos) == False)[0]
-                clean_positions = pos[index_clean]
-
-                if len(clean_positions) > 0:
-                    
-                    n_cell += len(clean_positions)
-                    clustering = DBSCAN(eps=thresh_distance, min_samples=n_cluster_thresh).fit(clean_positions.reshape(-1,1))
-                    n_cluster = 0
-                    
-                    for cluster_id in np.arange(0,max(list(set(clustering.labels_)))+1):
-
-                        cells_in_cluster = np.where(clustering.labels_ == cluster_id)[0]
-                        ind = np.where(np.in1d(pos, clean_positions[cells_in_cluster]))[0]
-
-                        if len(cells_in_cluster) >= n_cluster_thresh:
-                            
-                            n_cluster += 1
-                            Local_order = []
-                            Local_rms = []
-
-                            for delt in np.arange(t-dT,t+dT+1):
-                                try:
-                                    vel = self.Velocity_array[exp,delt,:,0][ind]
-                                    Local_order.append(np.abs(np.nanmean(vel/np.abs(vel))))
-                                    Local_rms.append(np.sqrt(np.nanmean(vel**2)))
-                                except IndexError:
-                                    continue
-
-                            Local_order = np.nanmean(np.array(Local_order))
-                            Local_rms = np.nanmean(np.array(Local_rms))
-
-                            if Local_order > thresh_flocking and Local_rms > thresh_vel:
-                                n_flock += len(ind)
-                                flocking_lengths.append(len(ind))
-                                flocking_speeds.append(np.abs(np.nanmean(self.Velocity_array[exp,t,:,0][ind])))
-                            elif Local_order > thresh_flocking and Local_rms < thresh_vel:
-                                n_creep += len(ind)
-                            elif Local_order < thresh_flocking and Local_rms > thresh_vel:
-                                n_slide += len(ind)
-                            elif Local_order < thresh_flocking and Local_rms < thresh_vel:
-                                n_quies += len(ind)
-                                
-                    N_clusters[exp,t] = n_cluster
-            
-        Collective_behavior = np.zeros(5)
-        if n_cell > 0:
-            
-            Collective_behavior[0] = n_flock/n_cell
-            Collective_behavior[1] = n_creep/n_cell
-            Collective_behavior[2] = n_slide/n_cell
-            Collective_behavior[3] = n_quies/n_cell
-            Collective_behavior[4] = 1-np.sum(Collective_behavior[:4])
-        
-        self.behavior_stats = [Collective_behavior, n_cell, N_clusters, np.array([0.05,0.05,0.05,0.05,0.05])] #these errors will be overwritten by the bootstrapped errors
-        
-        hist, bin_edges = np.histogram(np.array(flocking_speeds), bins=bins, density=True)
-        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
-        hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_speeds))
-        self.flocking_speed_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_speeds))]
-        
-        bins = np.arange(0,60,1)
-        hist, bin_edges = np.histogram(np.array(flocking_lengths), bins=bins, density=True)
-        bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
-        hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_lengths))
-        self.flocking_length_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_lengths))]
-        
-        return self.behavior_stats, self.flocking_speed_pdf, self.flocking_length_pdf
-    
-    
-    def calculate_behavior_statistics_cells_density(self, thresh_distance, n_cluster_thresh, dT, thresh_flocking, thresh_vel, bins):
-        
-        N_cells = np.arange(3,15,2)
-        All_Collective_behaviors = np.zeros((len(N_cells),5))
-        
-        N_clusters = np.zeros((self.Data_array.shape[0],self.Data_array.shape[1]))
-        flocking_lengths = []
-        flocking_speeds = []
-        
-        for n,N_cell in enumerate(N_cells):
+        for n,N_cell in enumerate(self.N_cells):
             
             n_flock = 0
             n_creep = 0
@@ -413,7 +286,7 @@ class StatisticCalculator():
                     index_clean = np.where(np.isnan(pos) == False)[0]
                     clean_positions = pos[index_clean]
                 
-                    if (N_cell-2) < len(clean_positions) < (N_cell+2):
+                    if (N_cell-(self.d_N+1)) < len(index_clean) < (N_cell+(self.d_N+1)):
                         
                         n_cell += len(clean_positions)
                         clustering = DBSCAN(eps=thresh_distance, min_samples=n_cluster_thresh).fit(clean_positions.reshape(-1,1))
@@ -478,7 +351,7 @@ class StatisticCalculator():
         hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_lengths))
         self.flocking_length_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_lengths))]
         
-        return self.behavior_stats_density
+        return self.behavior_stats_density, self.flocking_speed_pdf
     
     
     

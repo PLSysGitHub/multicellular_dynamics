@@ -1,4 +1,5 @@
 import numpy as np
+import copy
 
 class Multicellular_data:
     def __init__(self, Data_array, deltat, tau_inf, factor, factor_divide, density, N_cells, d_N):
@@ -22,6 +23,7 @@ class Multicellular_data:
         self.factor_divide = factor_divide
         
         self.Velocity_array = self.calculate_velocities(self.Data_array)
+        self.Velocity_array_filtered = self.calculate_velocities(self.Data_array_filtered)
         self.Velocity_array_mirrored = self.calculate_velocities(self.Data_array_mirrored)
         
         self.bootstrapp_data()
@@ -60,8 +62,8 @@ class Multicellular_data:
         Velocity_array = np.zeros(array.shape)
         for k in range(array.shape[0]):
             for t in range(1, self.timesteps-1):
-                Velocity_array[k, t, :, 0] = (array[k, t+1, :, 0] - array[k, t, :, 0]) / self.deltat
-                Velocity_array[k, t, :, 1] = (array[k, t+1, :, 1] - array[k, t, :, 1]) / self.deltat
+                for n in range(array.shape[3]):
+                    Velocity_array[k, t, :, n] = (array[k, t+1, :, n] - array[k, t, :, n]) / self.deltat
         Velocity_array[Velocity_array== 0] = np.nan
         return Velocity_array
     
@@ -84,24 +86,23 @@ class Multicellular_data:
         self.Data_array[self.Data_array == 0] = np.nan
         self.Data_array -= np.nanmin(self.Data_array)
         
-        if self.density:
-            
-            N_part, N, N_possible_cells, N_dim = self.Data_array.shape
-            filtered_data = np.full_like(self.Data_array, np.nan)  # Start with all NaNs
-            
-            for exp in range(N_part):
-                for t in range(N):
+        N_part, N, N_possible_cells, N_dim = self.Data_array.shape
+        filtered_data = np.full_like(self.Data_array, np.nan)  # Start with all NaNs
+        
+        for exp in range(N_part):
+            for t in range(N):
 
-                    x_positions = self.Data_array[exp,t,:,0]
-                    y_positions = self.Data_array[exp,t,:,1]
-                    index_clean = np.where(np.isnan(x_positions) == False)[0]
-                    N_real_cells = len(index_clean)
-                    if N_real_cells > self.N_cells-(self.d_N+1) and N_real_cells < self.N_cells+(self.d_N+1):
-                        filtered_data[exp, t, :, 0] = x_positions
-                        filtered_data[exp, t, :, 1] = y_positions
-            
-            self.Data_array = filtered_data
-            
+                positions = self.Data_array[exp,t,:,:]
+                index_clean = np.where(np.isnan(positions[:,0]) == False)[0]
+                N_real_cells = len(index_clean)
+                if N_real_cells > self.N_cells-(self.d_N+1) and N_real_cells < self.N_cells+(self.d_N+1):
+                    filtered_data[exp, t, :, :] = positions
+        
+        self.Data_array_filtered = copy.copy(filtered_data)
+        
+        if self.density:
+            self.Data_array = self.Data_array_filtered
+        
         self.Data_array_mirrored = np.append(self.Data_array, -self.Data_array + np.nanmax(self.Data_array), axis=0)
         
 

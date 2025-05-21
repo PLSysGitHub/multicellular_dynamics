@@ -5,15 +5,16 @@ from helper_functions import get_cell_type_index
 from analysis import compute_phase_space_coverage_2D, compute_phase_space_coverage_2D_vi, compute_phase_space_coverage_2D_vj, compute_phase_space_coverage_vij, compute_phase_space_coverage_vivj, compute_phase_space_coverage_vij_vj
 
 class Plotter:
-    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics, cell_type, factor_divide, v0, x_lim):
+    def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics, cell_type, factor_divide, v0, x_lim, N_cells_stats):
                 
-        color_list = plt.get_cmap('Accent').colors
+        color_list = ['#55b93a','#3ab9b5','#ff5733']
         self.cell_color = color_list[get_cell_type_index(cell_type)]
         self.model_colors = sns.color_palette("Spectral", 100)
         self.cell_type = cell_type
         self.factor_divide = factor_divide
         self.v0 = v0
         self.x_lim = x_lim
+        self.N_cells_stats = N_cells_stats
         
         self.Data_array = StatisticCalculator.Data_array
         self.Velocity_array = StatisticCalculator.Velocity_array
@@ -202,7 +203,7 @@ class Plotter:
         self.plot_auto_correlation(ax5, self.autocorrelation_results, self.cell_type, self.cell_color, ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation, self.cell_type, self.cell_color)
         self.plot_distance_distribution(ax7, self.distance_distribution, self.cell_type, self.cell_color)
-        self.plot_sliding_statistics(ax8, self.sliding_statistics, self.cell_type, self.cell_color, x = 0.5)
+        self.plot_sliding_statistics(ax8, self.sliding_statistics, self.cell_type, self.cell_color, x = 0)
         self.plot_behavior_statistics_cells(ax9, self.behavior_stats, self.cell_type, self.cell_color, dx = -0.17)
         
         
@@ -212,7 +213,7 @@ class Plotter:
         self.plot_auto_correlation(ax5, self.autocorrelation_results_sim, self.cell_type, self.model_colors[85], ylabel = '$\\Phi(t)/\\Phi(0)$', ylim=(np.e**-3, 1), xlim=(0, 3))
         self.plot_velocity_correlation_vs_distance(ax6, self.velocity_correlation_sim, self.cell_type, self.model_colors[85])
         self.plot_distance_distribution(ax7, self.distance_distribution_sim, self.cell_type, self.model_colors[85])
-        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim, self.cell_type, self.model_colors[85], x = 1.5)
+        self.plot_sliding_statistics(ax8, self.sliding_statistics_sim, self.cell_type, self.model_colors[85], x = 0.3)
         self.plot_behavior_statistics_cells(ax9, self.behavior_stats_sim, self.cell_type, self.model_colors[85], dx = 0.17)
         
         ax2.set_ylabel(r"$f_{i}(v)$", fontsize=14)
@@ -422,9 +423,10 @@ class Plotter:
 
         ax.hlines(0, -100, 100, lw=2)
         time_exp, normalized_statistic, normalized_sem = autocorrelation_results
-    
-        ax.plot(time_exp, normalized_statistic, lw=4, zorder=3, label=cell_type, color=color)
-        ax.fill_between(time_exp, normalized_statistic - normalized_sem, normalized_statistic + normalized_sem, color=color, alpha=0.3)
+        
+        for n,N_cell in enumerate(self.N_cells_stats):
+            ax.plot(time_exp, normalized_statistic[n], lw=2, zorder=3, label=cell_type, color=color)
+            ax.fill_between(time_exp, normalized_statistic[n] - normalized_sem[n], normalized_statistic[n] + normalized_sem[n], color=color, alpha=0.2)
         
         if ylim:
             ax.set_ylim(ylim)
@@ -451,8 +453,9 @@ class Plotter:
         ax.tick_params(labelsize=14, length=6, width=1.5)
     
         bins, bin_means, bin_sems, mean_velocity = velocity_corr_results
-        ax.plot(bins, bin_means, label=cell_type, lw=4, color=color, zorder = 2)
-        ax.fill_between(bins, bin_means - bin_sems, bin_means + bin_sems, color=color, alpha=0.3, zorder = 2)
+        for n,N_cell in enumerate(self.N_cells_stats):
+            ax.plot(bins, bin_means[n], label=cell_type, lw=2, color=color, zorder = 2)
+            ax.fill_between(bins, bin_means[n] - bin_sems[n], bin_means[n] + bin_sems[n], color=color, alpha=0.2, zorder = 2)
     
         ax.set_xlabel(r'$\Delta x$', fontsize=16)
         ax.set_ylabel(r'$\langle v_{i} v_{j} \rangle$', fontsize=16)
@@ -468,8 +471,9 @@ class Plotter:
     
         bin_centers, hist, hist_sems = distance_distribution
         ax.hlines(1,0,self.x_lim, color = 'white', lw = 2, linestyle = '--', zorder = 1)
-        ax.plot(bin_centers, hist, label=cell_type, lw=4, color=color, zorder = 2)
-        ax.fill_between(bin_centers, hist - hist_sems, hist + hist_sems, color=color, alpha=0.3, zorder = 2)
+        for n,N_cell in enumerate(self.N_cells_stats):
+            ax.plot(bin_centers, hist[n], label=cell_type, lw=2, color=color, zorder = 2)
+            ax.fill_between(bin_centers, hist[n] - hist_sems[n], hist[n] + hist_sems[n], color=color, alpha=0.2, zorder = 2)
     
         ax.set_xlabel(r'$\Delta x$', fontsize=16)
         ax.set_ylabel(r'$g(\Delta x)$', fontsize=16)
@@ -480,19 +484,21 @@ class Plotter:
     def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x):
         
         sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
-        bar = ax.bar(x, sliding_frequency, color=color)
+
+        ax.plot(self.N_cells_stats, sliding_frequency, '.', color=color, markersize = 10)
         #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
-        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
+        ax.errorbar(self.N_cells_stats, sliding_frequency, error, color=color, elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white', lw = 2)
         
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)
         ax.spines['right'].set_linewidth(1.5)
-        ax.tick_params(labelsize=14, length=6, width=1.5, bottom = False, labelbottom = False)
+        ax.tick_params(labelsize=14, length=6, width=1.5)
         ax.set_ylabel('Sliding Frequency', fontsize=16)
         ax.set_ylim(0, 1)
-        ax.set(xticklabels=[])
+        ax.set_xticks(self.N_cells_stats)
         ax.set_yticks([0,1])
+        ax.set_xlabel('$N_\mathrm{cells}$', fontsize = 16)
         
     def plot_behavior_statistics(self, ax, behavior_stats, cell_type, color, dx):
         
@@ -500,53 +506,45 @@ class Plotter:
         x_pos = np.array([1,2])
         
         i = 0
-        ax.bar(1+dx, behavior_stats[0][i], color = color, width = 0.3)
-        ax.errorbar(1+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+        ax.plot(self.N_cells_stats, behavior_stats[0][:,i],'.', color = color, markersize = 10)
+        ax.errorbar(self.N_cells_stats, behavior_stats[0][:,i], behavior_stats[1][:,i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
         i = 2
-        ax.bar(2+dx, behavior_stats[0][i], color = color, width = 0.3)
-        ax.errorbar(2+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+        ax.plot(self.N_cells_stats, behavior_stats[0][:,i], '.', color = color, markersize = 10)
+        ax.errorbar(self.N_cells_stats, behavior_stats[0][:,i], behavior_stats[1][:,i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
             
-        ax.set_xlim(0.5,2.5)
         ax.hlines(0,-10,10, lw = 1.5, color = 'white')
         ax.set_ylabel('percentage', fontsize = 16)
         ax.tick_params(labelsize=14, length=6, width=1.5)
-        ax.set_xticks(x_pos)
-        ax.set_xticklabels(['flock', 'gas'])
+        ax.set_xticks(self.N_cells_stats)
+
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)
         ax.spines['right'].set_linewidth(1.5)
-        #plt.xticks(rotation=20)
+        ax.set_xlabel('$N_\mathrm{cells}$', fontsize = 16)
         ax.set_ylim(0, 1)
         ax.set_yticks([0,1])
         
     def plot_behavior_statistics_cells(self, ax, behavior_stats, cell_type, color, dx):
         
         colors = ['dodgerblue', 'tomato']
-        x_pos = np.array([1,2,3])
         
         i = 0
-        ax.bar(1+dx, behavior_stats[0][i], color = color, width = 0.3)
-        ax.errorbar(1+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+        ax.plot(self.N_cells_stats, behavior_stats[0][:,i],'.', color = color, markersize = 10)
+        ax.errorbar(self.N_cells_stats, behavior_stats[0][:,i], behavior_stats[1][:,i], color = color, elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white', lw = 2)
         i = 2
-        ax.bar(2+dx, behavior_stats[0][i], color = color, width = 0.3)
-        ax.errorbar(2+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
-        i = 4
-        ax.bar(3+dx, behavior_stats[0][i], color = color, width = 0.3)
-        ax.errorbar(3+dx, behavior_stats[0][i], behavior_stats[3][i], elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white')
+        ax.plot(self.N_cells_stats, behavior_stats[0][:,i], '.', color = color, markersize = 10)
+        ax.errorbar(self.N_cells_stats, behavior_stats[0][:,i], behavior_stats[1][:,i], color = color, elinewidth = 1.5, capsize = 4, capthick = 1.5, ecolor = 'white', lw = 2, linestyle = '--')
          
         
-        ax.set_xlim(0.5,3.5)
-        ax.hlines(0,-10,10, lw = 1.5, color = 'white')
         ax.set_ylabel('percentage', fontsize = 16)
         ax.tick_params(labelsize=14, length=6, width=1.5)
-        ax.set_xticks(x_pos)
-        ax.set_xticklabels(['flock', 'gas', 'none'])
+        ax.set_xticks(self.N_cells_stats)
         ax.spines['top'].set_linewidth(1.5)
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)
         ax.spines['right'].set_linewidth(1.5)
-        #plt.xticks(rotation=20)
+        ax.set_xlabel('$N_\mathrm{cells}$', fontsize = 16)
         ax.set_ylim(0, 1)
         ax.set_yticks([0,1])
             
