@@ -110,7 +110,7 @@ class Plotter:
         ax.spines['right'].set_linewidth(outline_width)
         ax.tick_params(labelsize=labelsize, length=6, width=outline_width, bottom = False, labelbottom = False)
         
-        bins, bin_means, bin_sems, mean_vel = velocity_corr_results
+        bins, bin_means, bin_sems, mean_vel, bin_means_average, bin_sems_average = velocity_corr_results
         ax.plot(bins, np.nanmean(bin_means[1:], axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
         ax.fill_between(bins, np.nanmean(bin_means[1:], axis = 0) - np.nanmean(bin_sems, axis = 0), np.nanmean(bin_means[1:], axis = 0) + np.nanmean(bin_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
     
@@ -129,7 +129,7 @@ class Plotter:
         ax.spines['right'].set_linewidth(outline_width)
         ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
     
-        bin_centers, hist, hist_sems = distance_distribution
+        bin_centers, hist, hist_sems, hist_average, hist_sems_average = distance_distribution
         ax.hlines(1,0,self.x_lim, color = 'k', lw = 2, linestyle = '--', zorder = 1)
         ax.plot(bin_centers, np.nanmean(hist, axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
         ax.fill_between(bin_centers, np.nanmean(hist, axis = 0) - np.nanmean(hist_sems, axis = 0), np.nanmean(hist, axis = 0) + np.nanmean(hist_sems, axis = 0), color=color, alpha=alpha, zorder = 2)

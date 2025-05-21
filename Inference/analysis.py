@@ -80,6 +80,10 @@ class StatisticCalculator():
         all_bin_means = []
         all_bin_sems = []
         
+        distances_average = []
+        correlations_average = []
+        vels_average = []
+        
         for n,N_cell in enumerate(self.N_cells):
             
             distances = []
@@ -94,6 +98,8 @@ class StatisticCalculator():
                         
                         for i in range(self.max_number_of_cells):
                             vels.append(self.Velocity_array[exp,t,i,0])
+                            vels_average.append(self.Velocity_array[exp,t,i,0])
+                            
                             for j in range(i+1, self.max_number_of_cells):
         
                                 dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
@@ -103,7 +109,10 @@ class StatisticCalculator():
                                 
                                         distances.append(dist)
                                         correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
-
+                                        
+                                        distances_average.append(dist)
+                                        correlations_average.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
+            
             distances = np.array(distances)
             correlations = np.array(correlations)
             velocities = np.array(vels)
@@ -128,8 +137,26 @@ class StatisticCalculator():
                     
             all_bin_means.append(bin_means)
             all_bin_sems.append(bin_sems)
+            
+            
+        distances_average = np.array(distances_average)
+        correlations_average = np.array(correlations_average)
+        velocities_average = np.array(vels_average)
+        mean_speed_average = np.nanmean(np.abs(velocities_average))
         
-        self.velocity_correlation = [bins[:-1]+dbin/2, np.stack(all_bin_means), np.stack(all_bin_sems), self.mean_velocity]
+        bin_means_average = np.zeros(len(bins[:-1]))*np.nan
+        bin_sems_average = np.zeros(len(bins[:-1]))*np.nan
+        for k in range(len(bins) - 1):
+            mask = (distances_average >= bins[k]) & (distances_average < bins[k + 1])
+            if len(mask)>0:
+                bin_means_average[k] = np.nanmean(correlations_average[mask])/mean_speed_average**2
+                bin_sems_average[k] = np.nanstd(correlations_average[mask]) / (np.sqrt(np.sum(mask))*mean_speed_average**2)
+
+            else:
+                bin_means_average[k] = np.nan
+                bin_sems_average[k] = np.nan
+                
+        self.velocity_correlation = [bins[:-1]+dbin/2, np.stack(all_bin_means), np.stack(all_bin_sems), self.mean_velocity, bin_means_average, bin_sems_average]
         
         return self.velocity_correlation
     
@@ -139,6 +166,8 @@ class StatisticCalculator():
         bins = np.arange(0,488,15)
         all_pair_corrs = []
         all_pair_corr_err = []
+        
+        distances_average = []
         
         def P0(x, data_full):
             a = -2 * 488**(-2)
@@ -160,7 +189,8 @@ class StatisticCalculator():
         
                                 dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
                                 distances.append(dist)
-                        
+                                distances_average.append(dist)
+                                
             distances = np.array(distances)
             hist, bin_edges = np.histogram(distances, bins=bins, density=True)
             bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
@@ -170,8 +200,15 @@ class StatisticCalculator():
             
             all_pair_corrs.append(pair_corr)
             all_pair_corr_err.append(pair_corr_err)
-            
-        self.distance_distribution = [bin_centers, np.stack(all_pair_corrs), np.stack(all_pair_corr_err)]
+        
+        distances_average = np.array(distances_average)
+        hist_average, bin_edges_average = np.histogram(distances_average, bins=bins, density=True)
+        bin_centers_average = 0.5 * (bin_edges_average[1:] + bin_edges_average[:-1])
+        hist_sems_average = np.sqrt(hist_average) / np.sqrt(len(distances_average))
+        pair_corr_average = hist_average / P0(bin_centers_average, self.Data_array)
+        pair_corr_err_average = hist_sems_average / P0(bin_centers_average, self.Data_array)
+        
+        self.distance_distribution = [bin_centers, np.stack(all_pair_corrs), np.stack(all_pair_corr_err), pair_corr_average, pair_corr_err_average]
         
         return self.distance_distribution
     

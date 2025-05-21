@@ -452,7 +452,7 @@ class Plotter:
         ax.spines['right'].set_linewidth(1.5)
         ax.tick_params(labelsize=14, length=6, width=1.5)
     
-        bins, bin_means, bin_sems, mean_velocity = velocity_corr_results
+        bins, bin_means, bin_sems, mean_velocity, bin_means_average, bin_sems_average = velocity_corr_results
         for n,N_cell in enumerate(self.N_cells_stats):
             ax.plot(bins, bin_means[n], label=cell_type, lw=2, color=color, zorder = 2)
             ax.fill_between(bins, bin_means[n] - bin_sems[n], bin_means[n] + bin_sems[n], color=color, alpha=0.2, zorder = 2)
@@ -469,7 +469,7 @@ class Plotter:
         ax.spines['right'].set_linewidth(1.5)
         ax.tick_params(labelsize=14, length=6, width=1.5)
     
-        bin_centers, hist, hist_sems = distance_distribution
+        bin_centers, hist, hist_sems, hist_average, hist_sems_average = distance_distribution
         ax.hlines(1,0,self.x_lim, color = 'white', lw = 2, linestyle = '--', zorder = 1)
         for n,N_cell in enumerate(self.N_cells_stats):
             ax.plot(bin_centers, hist[n], label=cell_type, lw=2, color=color, zorder = 2)
