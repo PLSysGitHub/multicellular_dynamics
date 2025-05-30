@@ -483,7 +483,7 @@ class Plotter:
 
     def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x):
         
-        sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
+        sliding_frequency, total_sliding_events, total_proximity_times, error = sliding_statistics
 
         ax.plot(self.N_cells_stats, sliding_frequency, '.', color=color, markersize = 10)
         #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")

@@ -108,13 +108,16 @@ class Plotter:
         ax.spines['bottom'].set_linewidth(outline_width)
         ax.spines['left'].set_linewidth(outline_width)
         ax.spines['right'].set_linewidth(outline_width)
-        ax.tick_params(labelsize=labelsize, length=6, width=outline_width, bottom = False, labelbottom = False)
+        ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
         
         bins, bin_means, bin_sems, mean_vel, bin_means_average, bin_sems_average = velocity_corr_results
-        ax.plot(bins, np.nanmean(bin_means[1:], axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
-        ax.fill_between(bins, np.nanmean(bin_means[1:], axis = 0) - np.nanmean(bin_sems, axis = 0), np.nanmean(bin_means[1:], axis = 0) + np.nanmean(bin_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
+        ax.plot(bins, bin_means_average, label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
+        ax.fill_between(bins, bin_means_average - bin_sems_average, bin_means_average + bin_sems_average, color=color, alpha=alpha, zorder = 2)
     
-        #ax.set_xlabel(r'$\Delta x\ (\mathrm{\mu m})$', fontsize=fontsize)
+        #ax.plot(bins, np.nanmean(bin_means[1:], axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
+        #ax.fill_between(bins, np.nanmean(bin_means[1:], axis = 0) - np.nanmean(bin_sems, axis = 0), np.nanmean(bin_means[1:], axis = 0) + np.nanmean(bin_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
+    
+        ax.set_xlabel(r'$\Delta x\ (\mathrm{\mu m})$', fontsize=fontsize)
         ax.set_ylabel(r'vel. corr. $C(\Delta x)$', fontsize=fontsize, labelpad = 5)
         ax.set_xlim(0, self.x_lim)
         ax.set_ylim(-0.5, 1.1)
@@ -131,39 +134,45 @@ class Plotter:
     
         bin_centers, hist, hist_sems, hist_average, hist_sems_average = distance_distribution
         ax.hlines(1,0,self.x_lim, color = 'k', lw = 2, linestyle = '--', zorder = 1)
-        ax.plot(bin_centers, np.nanmean(hist, axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
-        ax.fill_between(bin_centers, np.nanmean(hist, axis = 0) - np.nanmean(hist_sems, axis = 0), np.nanmean(hist, axis = 0) + np.nanmean(hist_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
+        ax.plot(bin_centers, hist_average, label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
+        ax.fill_between(bin_centers, hist_average - hist_sems_average, hist_average + hist_sems_average, color=color, alpha=alpha, zorder = 2)
+    
+        #ax.plot(bin_centers, np.nanmean(hist, axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
+        #ax.fill_between(bin_centers, np.nanmean(hist, axis = 0) - np.nanmean(hist_sems, axis = 0), np.nanmean(hist, axis = 0) + np.nanmean(hist_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
     
         ax.set_xlabel(r'$\Delta x\ (\mathrm{\mu m})$', fontsize=fontsize)
         ax.set_ylabel(r'pair corr. $g(\Delta x)$', fontsize=fontsize, labelpad = 25)
         ax.set_xlim(0, self.x_lim)
         ax.set_ylim(0,2)
         ax.set_yticks([0,0.5,1,1.5,2])
-        ax.legend(loc = 'lower center', frameon = False, fontsize = fontsize-6)
+        ax.legend(loc = 'lower center', frameon = False, fontsize = fontsize-8)
         
     
     def plot_sliding_statistics_density(self, ax, sliding_statistics, cell_type, color, x, alpha = 1, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label', edgecolor = 'k', linestyle="-", Fill = True):
         
-        sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
-        ax.plot(self.N_cells_stats, sliding_frequency, '.', color=color, markersize = 20)
-        ax.errorbar(self.N_cells_stats, sliding_frequency, 2*error, color=color, elinewidth = 2, capsize = 4, capthick = 2, ecolor = color, lw = 4, linestyle = linestyle)
+        rand = np.random.normal(0,0.1,len(self.N_cells_stats))
+        sliding_frequency, total_sliding_events, total_proximity_times, error = sliding_statistics
+        
+        ax.plot(self.N_cells_stats+x, sliding_frequency, color=color, markersize = 20, alpha = 0.3, lw = 3, linestyle = linestyle)
+        ax.plot(self.N_cells_stats+x, sliding_frequency, '.', color=color, markersize = 20)
+        ax.errorbar(self.N_cells_stats+x, sliding_frequency, 2*error, color=color, elinewidth = 2, capsize = 4, capthick = 2, ecolor = color, lw = 0, linestyle = linestyle)
         
         ax.spines['top'].set_linewidth(outline_width)
         ax.spines['bottom'].set_linewidth(outline_width)
         ax.spines['left'].set_linewidth(outline_width)
         ax.spines['right'].set_linewidth(outline_width)
         ax.tick_params(labelsize=labelsize, length=6, width=outline_width, bottom = False, labelbottom = False)
-        ax.set_ylabel('sliding frequency ($\mathrm{h}^{-1}$)', fontsize=fontsize, labelpad = 22)
+        ax.set_ylabel('sliding freq. ($\mathrm{h}^{-1}$)', fontsize=fontsize, labelpad = 22)
         ax.set_ylim(0, 1)
         ax.set_yticks([0,0.5,1])
         #ax.set_xlabel('$N_\mathrm{cells}$', fontsize = fontsize)
         
     def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x, alpha = 1, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label', edgecolor = 'k', linestyle="-", Fill = True):
         
-        sliding_frequency, total_sliding_events, total_proximity_times, dots, error = sliding_statistics
-        bar = ax.bar(x, sliding_frequency, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle)
+        sliding_frequency, total_sliding_events, total_proximity_times, error = sliding_statistics
+        bar = ax.bar(x, np.nanmean(sliding_frequency), color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle)
         #ax.scatter(np.repeat(x, len(dots)), dots, zorder=3, alpha=0.5, marker="x", color="grey")
-        ax.errorbar(x, sliding_frequency, error, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
+        ax.errorbar(x, np.nanmean(sliding_frequency), np.nanmean(error), elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
         
         ax.spines['top'].set_linewidth(outline_width)
         ax.spines['bottom'].set_linewidth(outline_width)
@@ -180,14 +189,13 @@ class Plotter:
         
         colors = ['dodgerblue', 'tomato']
         
-        bar = ax.bar(x, behavior_stats[0][0]*100, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle, hatch = '//')  
-        bar = ax.bar(x, behavior_stats[0][2]*100, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle, bottom = behavior_stats[0][0]*100, hatch = 'xx')     
+        bar = ax.bar(x, np.nanmean(behavior_stats[0], axis = 0)[0]*100, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle, hatch = '//')  
+        bar = ax.bar(x, np.nanmean(behavior_stats[0], axis = 0)[2]*100, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle, bottom = np.nanmean(behavior_stats[0], axis = 0)[0]*100, hatch = 'xx')     
         #bar = ax.bar(x, behavior_stats[0][4]*100, color=color, alpha = alpha, label = label, fill = Fill, lw = 4, edgecolor = edgecolor, linestyle = linestyle, bottom = behavior_stats[0][2]*100+behavior_stats[0][0]*100, hatch = '..')
         
-        i = 0
-        ax.errorbar(x, behavior_stats[0][i]*100, behavior_stats[3][i]*100, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
-        i = 2
-        ax.errorbar(x, behavior_stats[0][0]*100+behavior_stats[0][2]*100, behavior_stats[3][i]*100, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
+        ax.errorbar(x, np.nanmean(behavior_stats[0], axis = 0)[0]*100, np.nanmean(behavior_stats[1], axis = 0)[0]*100, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
+
+        ax.errorbar(x, np.nanmean(behavior_stats[0], axis = 0)[0]*100+np.nanmean(behavior_stats[0], axis = 0)[2]*100, np.nanmean(behavior_stats[1], axis = 0)[2]*100, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'white')
         #i = 4
         #ax.errorbar(x, behavior_stats[0][0]*100+behavior_stats[0][2]*100+behavior_stats[0][4]*100, behavior_stats[3][i]*100, elinewidth = 2, capsize = 6, capthick = 2, ecolor = 'k')
         
@@ -206,9 +214,10 @@ class Plotter:
         
         colors = ['dodgerblue', 'tomato']
         
-
-        ax.plot(self.N_cells_stats, 100*behavior_stats[0][:,behavior],'.', color = color, markersize = 20)
-        ax.errorbar(self.N_cells_stats, 100*behavior_stats[0][:,behavior], 2*100*behavior_stats[1][:,behavior], color = color, elinewidth = 2, capsize = 4, capthick = 2, ecolor = color, lw = 4, linestyle = linestyle)
+        rand = np.random.normal(0,0.1,len(self.N_cells_stats))
+        ax.plot(self.N_cells_stats+x, 100*behavior_stats[0][:,behavior], color = color, markersize = 20, alpha = 0.3, lw = 3, linestyle = linestyle)
+        ax.plot(self.N_cells_stats+x, 100*behavior_stats[0][:,behavior], '.', color = color, markersize = 20)
+        ax.errorbar(self.N_cells_stats+x, 100*behavior_stats[0][:,behavior], 2*100*behavior_stats[1][:,behavior], color = color, elinewidth = 2, capsize = 4, capthick = 2, ecolor = color, lw = 0, linestyle = linestyle)
 
         outline_width = 3
         ax.spines['top'].set_linewidth(outline_width)

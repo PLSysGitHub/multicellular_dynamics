@@ -79,11 +79,7 @@ class StatisticCalculator():
         
         all_bin_means = []
         all_bin_sems = []
-        
-        distances_average = []
-        correlations_average = []
-        vels_average = []
-        
+                
         for n,N_cell in enumerate(self.N_cells):
             
             distances = []
@@ -93,12 +89,11 @@ class StatisticCalculator():
                 for t in range(self.timesteps):
                     pos = self.Data_array[exp,t,:,0]
                     index_clean = np.where(np.isnan(pos) == False)[0]
-                
+        
                     if (N_cell-(self.d_N+1)) < len(index_clean) < (N_cell+(self.d_N+1)):
                         
                         for i in range(self.max_number_of_cells):
                             vels.append(self.Velocity_array[exp,t,i,0])
-                            vels_average.append(self.Velocity_array[exp,t,i,0])
                             
                             for j in range(i+1, self.max_number_of_cells):
         
@@ -109,9 +104,7 @@ class StatisticCalculator():
                                 
                                         distances.append(dist)
                                         correlations.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
-                                        
-                                        distances_average.append(dist)
-                                        correlations_average.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
+
             
             distances = np.array(distances)
             correlations = np.array(correlations)
@@ -138,7 +131,25 @@ class StatisticCalculator():
             all_bin_means.append(bin_means)
             all_bin_sems.append(bin_sems)
             
-            
+        
+        
+        distances_average = []
+        correlations_average = []
+        vels_average = []
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
+                for i in range(self.max_number_of_cells):
+                    vels_average.append(self.Velocity_array[exp,t,i,0])
+                    for j in range(i+1, self.max_number_of_cells):
+
+                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                        
+                        if ~np.isnan(dist) & ~np.isnan(self.Velocity_array[exp, t, i, 0]) & ~np.isnan(self.Velocity_array[exp, t, j, 0]):
+                            if np.abs(self.Velocity_array[exp, t, i, 0]) < cutoff and np.abs(self.Velocity_array[exp, t, j, 0]) < cutoff:
+                                
+                                distances_average.append(dist)
+                                correlations_average.append(self.Velocity_array[exp, t, i, 0] * self.Velocity_array[exp, t, j, 0])
+        
         distances_average = np.array(distances_average)
         correlations_average = np.array(correlations_average)
         velocities_average = np.array(vels_average)
@@ -164,15 +175,14 @@ class StatisticCalculator():
     def calculate_distance_distribution(self):
  
         bins = np.arange(0,488,15)
-        all_pair_corrs = []
-        all_pair_corr_err = []
-        
-        distances_average = []
         
         def P0(x, data_full):
             a = -2 * 488**(-2)
             b = 2 / 488
             return a * x + b
+        
+        all_pair_corrs = []
+        all_pair_corr_err = []
         
         for n,N_cell in enumerate(self.N_cells):
             distances = []
@@ -189,7 +199,6 @@ class StatisticCalculator():
         
                                 dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
                                 distances.append(dist)
-                                distances_average.append(dist)
                                 
             distances = np.array(distances)
             hist, bin_edges = np.histogram(distances, bins=bins, density=True)
@@ -201,6 +210,17 @@ class StatisticCalculator():
             all_pair_corrs.append(pair_corr)
             all_pair_corr_err.append(pair_corr_err)
         
+        
+        distances_average = []
+        
+        for exp in range(self.N_part):
+            for t in range(self.timesteps):
+                for i in range(self.max_number_of_cells):
+                    for j in range(i+1, self.max_number_of_cells):
+    
+                        dist = np.abs(self.Data_array[exp, t, i, 0] - self.Data_array[exp, t, j, 0])
+                        distances_average.append(dist)
+                                
         distances_average = np.array(distances_average)
         hist_average, bin_edges_average = np.histogram(distances_average, bins=bins, density=True)
         bin_centers_average = 0.5 * (bin_edges_average[1:] + bin_edges_average[:-1])
@@ -375,7 +395,7 @@ class StatisticCalculator():
                 
             All_Collective_behaviors[n] = Collective_behavior
         
-        self.behavior_stats_density = [All_Collective_behaviors, np.ones_like(All_Collective_behaviors)*0.05] #these errors will be overwritten by the bootstrapped errors
+        self.behavior_stats = [All_Collective_behaviors, np.ones_like(All_Collective_behaviors)*0.05] #these errors will be overwritten by the bootstrapped errors
         
         hist, bin_edges = np.histogram(np.array(flocking_speeds), bins=bins, density=True)
         bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
@@ -388,7 +408,7 @@ class StatisticCalculator():
         hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_lengths))
         self.flocking_length_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_lengths))]
         
-        return self.behavior_stats_density, self.flocking_speed_pdf
+        return self.behavior_stats, self.flocking_speed_pdf
     
     
     

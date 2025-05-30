@@ -148,10 +148,10 @@ class Evaluate:
         for n,N_cell in enumerate(self.N_cells_stats):
             y_true = stat1.sliding_statistics[0][n]
             y_pred = stat2.sliding_statistics[0][n]
-            error_true = stat1.sliding_statistics[4][n]
-            error_pred = stat2.sliding_statistics[4][n]
+            error_true = stat1.sliding_statistics[3][n]
+            error_pred = stat2.sliding_statistics[3][n]
             total_error = np.sqrt(error_true**2 + error_pred**2)
-            r2 = 1-((y_true-y_pred)**2)/total_error
+            r2 = 1-(np.abs(y_true-y_pred))/(error_true+error_pred)
             All_R2.append(r2)
         r2_dic['Sliding Frequency'] = np.array(All_R2)
         
@@ -159,13 +159,24 @@ class Evaluate:
         # Behavior Stats
         All_R2 = []
         for n,N_cell in enumerate(self.N_cells_stats):
+            
             y_true = stat1.behavior_stats[0][n,0]
             y_pred = stat2.behavior_stats[0][n,0]
             error_true = stat1.behavior_stats[1][n,0]
             error_pred = stat2.behavior_stats[1][n,0]
             total_error = np.sqrt(error_true**2 + error_pred**2)
-            r2 = 1-((y_true-y_pred)**2)/total_error
-            All_R2.append(r2)
+            r2_flock = 1-((y_true-y_pred)**2)/total_error
+            r2_flock = 1-(np.abs(y_true-y_pred))/(error_true+error_pred)
+            
+            y_true = stat1.behavior_stats[0][n,2]
+            y_pred = stat2.behavior_stats[0][n,2]
+            error_true = stat1.behavior_stats[1][n,2]
+            error_pred = stat2.behavior_stats[1][n,2]
+            total_error = np.sqrt(error_true**2 + error_pred**2)
+            r2_non_flock = 1-((y_true-y_pred)**2)/total_error
+            r2_non_flock = 1-(np.abs(y_true-y_pred))/(error_true+error_pred)
+            
+            All_R2.append((r2_flock+r2_non_flock)*0.5)
         r2_dic['Behavior Statistics'] = np.array(All_R2)
 
         return r2_dic

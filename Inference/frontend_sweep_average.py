@@ -56,12 +56,12 @@ def configure_logging(name):
     return log_filename
     
      
-inference_ID = 'final_sweep_density_average_v8'
+inference_ID = 'final_sweep_density_average_v10'
 
 log_filename = configure_logging(inference_ID)
 logger = logging.getLogger()
 
-experimental_stats_directory = 'inference_results/experimental_statistics'
+experimental_stats_directory = f'inference_results/{inference_ID}/experimental_statistics'
 mkdir(experimental_stats_directory)
 
 inference_results_directory = "inference_results" 
@@ -330,7 +330,7 @@ def load_statistics(path, N_boot):
 
 
 single_cell_order = 1
-cell_types = ["MDA-MB-231","MCF10A", "HT1080"]           
+cell_types = ["HT1080","MDA-MB-231","MCF10A"]           
 #cell_types = ["HT1080"]    
 dim = 1
 factor_divide = 500
@@ -340,19 +340,20 @@ cell_division = True
 
 repeats = 20
 oversample = 10
-N_boot = 100
+N_boot = 128
     
-percentiles = np.array([99])
+percentiles = np.array([95,99])
 n_percentiles = len(percentiles)
 
 decay = 5
 
 all_force_types = ["g(dv)_poly", "g(dx,dv)_poly", "g(vj)_poly", "g(dx,vj)_poly", "g(vij,vi)_poly", "g(dx,vij,vi)_poly", "g(vi)_poly", "g(dx,vi)_poly", "g(dx)_poly"]
+#all_force_types = ["g(dx,dv)_poly"]
 n_forces = len(all_force_types)
 
-all_orders = np.array([1])
+all_orders = np.array([3])
 
-N_exps = np.array([2,3])
+N_exps = np.array([1,2,3,4,5])
 
 exponentials = {1: np.array([15])/factor_divide,
                 2: np.array([10,25])/factor_divide,
@@ -361,7 +362,7 @@ exponentials = {1: np.array([15])/factor_divide,
                 5: np.array([5,15,25,35,45])/factor_divide,
                 6: np.array([5,15,25,35,45,55])/factor_divide}
 
-all_memory_params = np.array([0])
+all_memory_params = np.array([0,1])
 
 # If changes are done to these parameters, the experimental statistics need to be recalculated
 bins_v = np.arange(0, 110, 10)
@@ -399,7 +400,7 @@ for i,cell_type in enumerate(cell_types):
         
     elif cell_type == "HT1080":
         d_N_stats = 1
-        N_cells_stats = np.arange(3,9,2*d_N_stats)
+        N_cells_stats = np.arange(4,8,2*d_N_stats)
         N_cells_inf = [5]
         d_N_inf = 3
         
@@ -438,7 +439,7 @@ for i,cell_type in enumerate(cell_types):
                     velocity_correlation_bootstrapped = [velocity_correlation[0], np.nanmean(all_velocity_correlation, axis = 0), np.nanstd(all_velocity_correlation, axis = 0), velocity_correlation[3], np.nanmean(all_average_velocity_correlation, axis = 0), np.nanstd(all_average_velocity_correlation, axis = 0)]
                     distance_distribution_bootstrapped = [distance_distribution[0], np.nanmean(all_distance_distribution, axis = 0), np.nanstd(all_distance_distribution, axis = 0), np.nanmean(all_average_distance_distribution, axis = 0), np.nanstd(all_average_distance_distribution, axis = 0)]
                     velocity_pdf_bootstrapped = [velocity_pdf[0], np.nanmean(all_velocity_pdf, axis = 0), np.nanstd(all_velocity_pdf, axis = 0)]
-                    sliding_statistics_bootstrapped = [np.nanmean(all_sliding_statistics, axis = 0), sliding_statistics[1], sliding_statistics[2], sliding_statistics[3], np.nanstd(all_sliding_statistics, axis = 0)]
+                    sliding_statistics_bootstrapped = [np.nanmean(all_sliding_statistics, axis = 0), sliding_statistics[1], sliding_statistics[2], np.nanstd(all_sliding_statistics, axis = 0)]
                     behavior_stats_bootstrapped = [np.nanmean(all_behavior_stats, axis = 0), np.nanstd(all_behavior_stats, axis = 0)]
                     flocking_pdf_bootstrapped = [flocking_speed_pdf[0], np.nanmean(all_flocking_speed_pdf, axis = 0), np.nanstd(all_flocking_speed_pdf, axis = 0), flocking_speed_pdf[3]]
                     
@@ -702,7 +703,7 @@ for i,cell_type in enumerate(cell_types):
                                     velocity_correlation_sim_bootstrapped = [velocity_correlation_sim[0], np.nanmean(all_velocity_correlation_sim, axis = 0), np.nanstd(all_velocity_correlation_sim, axis = 0), velocity_correlation_sim[3], np.nanmean(all_average_velocity_correlation_sim, axis = 0), np.nanstd(all_average_velocity_correlation_sim, axis = 0)]
                                     distance_distribution_sim_bootstrapped = [distance_distribution_sim[0], np.nanmean(all_distance_distribution_sim, axis = 0), np.nanstd(all_distance_distribution_sim, axis = 0), np.nanmean(all_average_distance_distribution_sim, axis = 0), np.nanstd(all_average_distance_distribution_sim, axis = 0)]
                                     velocity_pdf_sim_bootstrapped = [velocity_pdf_sim[0], np.nanmean(all_velocity_pdf_sim, axis = 0), np.nanstd(all_velocity_pdf_sim, axis = 0)]
-                                    sliding_statistics_sim_bootstrapped = [np.nanmean(all_sliding_statistics_sim, axis = 0), sliding_statistics_sim[1], sliding_statistics_sim[2], sliding_statistics_sim[3], np.nanstd(all_sliding_statistics_sim, axis = 0)]
+                                    sliding_statistics_sim_bootstrapped = [np.nanmean(all_sliding_statistics_sim, axis = 0), sliding_statistics_sim[1], sliding_statistics_sim[2], np.nanstd(all_sliding_statistics_sim, axis = 0)]
                                     behavior_stats_sim_bootstrapped = [np.nanmean(all_behavior_stats_sim, axis = 0), np.nanstd(all_behavior_stats_sim, axis = 0)]
                                     flocking_pdf_bootstrapped = [flocking_speed_pdf_sim[0], np.nanmean(all_flocking_speed_pdf_sim, axis = 0), np.nanstd(all_flocking_speed_pdf_sim, axis = 0), flocking_speed_pdf_sim[3]]
                                     
