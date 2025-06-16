@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from helper_functions import get_cell_type_index
 from analysis import compute_phase_space_coverage_2D, compute_phase_space_coverage_2D_vi, compute_phase_space_coverage_2D_vj, compute_phase_space_coverage_vij, compute_phase_space_coverage_vivj, compute_phase_space_coverage_vij_vj
+import matplotlib as mpl
 
 class Plotter:
     def __init__(self, StatisticCalculator, basis, inference_results, Simulation_statistics_no, Simulation_statistics_mem, cell_type, factor_divide, v0, x_lim, N_cells_stats):
@@ -101,7 +102,30 @@ class Plotter:
         ax.set_yscale(yscale)
         ax.set_xscale('linear')
 
-    def plot_velocity_correlation_vs_distance(self, ax, velocity_corr_results, cell_type, color, linestyle = '-', lw=4, alpha= 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
+    def plot_velocity_correlation_vs_distance(self, ax, velocity_corr_results, cell_type, color, linestyle = '-', lw=4, alpha= 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label', n = 1):
+    
+        ax.hlines(0, 0, self.x_lim, lw=2, color="k", zorder = 1)
+        ax.spines['top'].set_linewidth(outline_width)
+        ax.spines['bottom'].set_linewidth(outline_width)
+        ax.spines['left'].set_linewidth(outline_width)
+        ax.spines['right'].set_linewidth(outline_width)
+        ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
+        
+        bins, bin_means, bin_sems, mean_vel, bin_means_average, bin_sems_average = velocity_corr_results
+        ax.plot(bins, bin_means[n], label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
+        ax.fill_between(bins, bin_means[n] - bin_sems[n], bin_means[n] + bin_sems[n], color=color, alpha=alpha, zorder = 2)
+    
+        #ax.plot(bins, np.nanmean(bin_means[1:], axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
+        #ax.fill_between(bins, np.nanmean(bin_means[1:], axis = 0) - np.nanmean(bin_sems, axis = 0), np.nanmean(bin_means[1:], axis = 0) + np.nanmean(bin_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
+    
+        ax.set_xlabel(r'$x_{ij}\ (\mathrm{\mu m})$', fontsize=fontsize)
+        ax.set_ylabel(r'vel. corr. $C(x_{ij})$', fontsize=fontsize, labelpad = 5)
+        ax.set_xlim(0, self.x_lim)
+        ax.set_ylim(-0.5, 1.1)
+        ax.set_yticks([-0.5,0,0.5,1])
+        #ax.legend(loc = 'lower right', frameon = False, fontsize = fontsize-4)
+        
+    def plot_velocity_correlation_vs_distance_average(self, ax, velocity_corr_results, cell_type, color, linestyle = '-', lw=4, alpha= 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
     
         ax.hlines(0, 0, self.x_lim, lw=2, color="k", zorder = 1)
         ax.spines['top'].set_linewidth(outline_width)
@@ -117,14 +141,63 @@ class Plotter:
         #ax.plot(bins, np.nanmean(bin_means[1:], axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
         #ax.fill_between(bins, np.nanmean(bin_means[1:], axis = 0) - np.nanmean(bin_sems, axis = 0), np.nanmean(bin_means[1:], axis = 0) + np.nanmean(bin_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
     
-        ax.set_xlabel(r'$\Delta x\ (\mathrm{\mu m})$', fontsize=fontsize)
-        ax.set_ylabel(r'vel. corr. $C(\Delta x)$', fontsize=fontsize, labelpad = 5)
+        ax.set_xlabel(r'$x_{ij}\ (\mathrm{\mu m})$', fontsize=fontsize)
+        ax.set_ylabel(r'vel. corr. $C(x_{ij})$', fontsize=fontsize, labelpad = 5)
         ax.set_xlim(0, self.x_lim)
         ax.set_ylim(-0.5, 1.1)
         ax.set_yticks([-0.5,0,0.5,1])
         #ax.legend(loc = 'lower right', frameon = False, fontsize = fontsize-4)
         
-    def plot_distance_distribution(self, ax, distance_distribution, cell_type, color, linestyle = '-', lw=4, alpha = 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
+    def plot_velocity_correlation_vs_distance_density(self, ax, velocity_corr_results, cell_type, color, linestyle = '-', lw=4, alpha= 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
+    
+        ax.hlines(0, 0, self.x_lim, lw=2, color="k", zorder = 1)
+        ax.spines['top'].set_linewidth(outline_width)
+        ax.spines['bottom'].set_linewidth(outline_width)
+        ax.spines['left'].set_linewidth(outline_width)
+        ax.spines['right'].set_linewidth(outline_width)
+        ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
+        
+        bins, bin_means, bin_sems, mean_vel, bin_means_average, bin_sems_average = velocity_corr_results
+        
+        c = np.array(np.arange(3,11,2))
+        norm = mpl.colors.Normalize(vmin=c.min(), vmax=c.max())
+        cmap = mpl.cm.ScalarMappable(norm=norm, cmap=mpl.cm.viridis)
+
+        for n,N_cells in enumerate(self.N_cells_stats):
+            ax.plot(bins, bin_means[n], label=label, lw=lw, color=cmap.to_rgba(N_cells), zorder = 4, linestyle = linestyle)
+            ax.fill_between(bins, bin_means[n] - bin_sems[n], bin_means[n] + bin_sems[n], color=cmap.to_rgba(N_cells), alpha=alpha, zorder = 2)
+    
+        ax.set_xlabel(r'$x_{ij}\ (\mathrm{\mu m})$', fontsize=fontsize)
+        ax.set_ylabel(r'vel. corr. $C(x_{ij})$', fontsize=fontsize, labelpad = 5)
+        ax.set_xlim(0, self.x_lim)
+        ax.set_ylim(-0.5, 1.1)
+        ax.set_yticks([-0.5,0,0.5,1])
+        #ax.legend(loc = 'lower right', frameon = False, fontsize = fontsize-4)
+    
+    def plot_distance_distribution(self, ax, distance_distribution, cell_type, color, linestyle = '-', lw=4, alpha = 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label', n = 1):
+    
+        ax.spines['top'].set_linewidth(outline_width)
+        ax.spines['bottom'].set_linewidth(outline_width)
+        ax.spines['left'].set_linewidth(outline_width)
+        ax.spines['right'].set_linewidth(outline_width)
+        ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
+    
+        bin_centers, hist, hist_sems, hist_average, hist_sems_average = distance_distribution
+        ax.hlines(1,0,self.x_lim, color = 'k', lw = 2, linestyle = '--', zorder = 1)
+        ax.plot(bin_centers, hist[n], label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
+        ax.fill_between(bin_centers, hist[n] - hist_sems[n], hist[n] + hist_sems[n], color=color, alpha=alpha, zorder = 2)
+    
+        #ax.plot(bin_centers, np.nanmean(hist, axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
+        #ax.fill_between(bin_centers, np.nanmean(hist, axis = 0) - np.nanmean(hist_sems, axis = 0), np.nanmean(hist, axis = 0) + np.nanmean(hist_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
+    
+        ax.set_xlabel(r'$x_{ij}\ (\mathrm{\mu m})$', fontsize=fontsize)
+        ax.set_ylabel(r'pair corr. $g(x_{ij})$', fontsize=fontsize, labelpad = 25)
+        ax.set_xlim(0, self.x_lim)
+        ax.set_ylim(0,2)
+        ax.set_yticks([0,0.5,1,1.5,2])
+        ax.legend(loc = 'lower center', frameon = False, fontsize = fontsize-8)
+        
+    def plot_distance_distribution_average(self, ax, distance_distribution, cell_type, color, linestyle = '-', lw=4, alpha = 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
     
         ax.spines['top'].set_linewidth(outline_width)
         ax.spines['bottom'].set_linewidth(outline_width)
@@ -140,12 +213,39 @@ class Plotter:
         #ax.plot(bin_centers, np.nanmean(hist, axis = 0), label=label, lw=lw, color=color, zorder = 4, linestyle = linestyle)
         #ax.fill_between(bin_centers, np.nanmean(hist, axis = 0) - np.nanmean(hist_sems, axis = 0), np.nanmean(hist, axis = 0) + np.nanmean(hist_sems, axis = 0), color=color, alpha=alpha, zorder = 2)
     
-        ax.set_xlabel(r'$\Delta x\ (\mathrm{\mu m})$', fontsize=fontsize)
-        ax.set_ylabel(r'pair corr. $g(\Delta x)$', fontsize=fontsize, labelpad = 25)
+        ax.set_xlabel(r'$x_{ij}\ (\mathrm{\mu m})$', fontsize=fontsize)
+        ax.set_ylabel(r'pair corr. $g(x_{ij})$', fontsize=fontsize, labelpad = 25)
         ax.set_xlim(0, self.x_lim)
         ax.set_ylim(0,2)
         ax.set_yticks([0,0.5,1,1.5,2])
         ax.legend(loc = 'lower center', frameon = False, fontsize = fontsize-8)
+        
+    def plot_distance_distribution_density(self, ax, distance_distribution, cell_type, color, linestyle = '-', lw=4, alpha = 0.3, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label'):
+    
+        ax.spines['top'].set_linewidth(outline_width)
+        ax.spines['bottom'].set_linewidth(outline_width)
+        ax.spines['left'].set_linewidth(outline_width)
+        ax.spines['right'].set_linewidth(outline_width)
+        ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
+    
+        bin_centers, hist, hist_sems, hist_average, hist_sems_average = distance_distribution
+        ax.hlines(1,0,self.x_lim, color = 'k', lw = 2, linestyle = '--', zorder = 1)
+        
+        c = np.array(np.arange(3,11,2))
+        norm = mpl.colors.Normalize(vmin=c.min(), vmax=c.max())
+        cmap = mpl.cm.ScalarMappable(norm=norm, cmap=mpl.cm.viridis)
+
+        for n,N_cells in enumerate(self.N_cells_stats):
+            
+            ax.plot(bin_centers, hist[n], label=label, lw=lw, color=cmap.to_rgba(N_cells), zorder = 4, linestyle = linestyle)
+            ax.fill_between(bin_centers, hist[n] - hist_sems[n], hist[n] + hist_sems[n], color=cmap.to_rgba(N_cells), alpha=alpha, zorder = 2)
+    
+        ax.set_xlabel(r'$x_{ij}\ (\mathrm{\mu m})$', fontsize=fontsize)
+        ax.set_ylabel(r'pair corr. $g(x_{ij})$', fontsize=fontsize, labelpad = 25)
+        ax.set_xlim(0, self.x_lim)
+        ax.set_ylim(0,2)
+        ax.set_yticks([0,0.5,1,1.5,2])
+        #ax.legend(loc = 'lower center', frameon = False, fontsize = fontsize-8)
         
     
     def plot_sliding_statistics_density(self, ax, sliding_statistics, cell_type, color, x, alpha = 1, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label', edgecolor = 'k', linestyle="-", Fill = True):
@@ -161,11 +261,12 @@ class Plotter:
         ax.spines['bottom'].set_linewidth(outline_width)
         ax.spines['left'].set_linewidth(outline_width)
         ax.spines['right'].set_linewidth(outline_width)
-        ax.tick_params(labelsize=labelsize, length=6, width=outline_width, bottom = False, labelbottom = False)
+        ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
         ax.set_ylabel('sliding freq. ($\mathrm{h}^{-1}$)', fontsize=fontsize, labelpad = 22)
         ax.set_ylim(0, 1)
         ax.set_yticks([0,0.5,1])
-        #ax.set_xlabel('$N_\mathrm{cells}$', fontsize = fontsize)
+        ax.set_xticks(self.N_cells_stats)
+        ax.set_xlabel('$N_\mathrm{cells}$', fontsize = fontsize, labelpad = -10)
         
     def plot_sliding_statistics(self, ax, sliding_statistics, cell_type, color, x, alpha = 1, outline_width = 1.5, labelsize = 15, fontsize = 15, label = 'label', edgecolor = 'k', linestyle="-", Fill = True):
         
@@ -234,7 +335,7 @@ class Plotter:
             ax.tick_params(labelsize=labelsize, length=6, width=outline_width)
         else:
             ax.tick_params(labelsize=labelsize, length=6, width=outline_width, bottom = False, labelbottom = False)
-        ax.set_title(title, fontsize = fontsize, y = 1.01)
+        ax.set_title(title, fontsize = fontsize-5, y = 1.01)
 
     def plot_data_trajectories(self, ax_list, time, Data_full, cell_type, color):
         
