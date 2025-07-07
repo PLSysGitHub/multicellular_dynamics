@@ -255,7 +255,7 @@ class Plotter:
         
         ax.plot(self.N_cells_stats+x, sliding_frequency, color=color, markersize = 20, alpha = 0.3, lw = 3, linestyle = linestyle)
         ax.plot(self.N_cells_stats+x, sliding_frequency, '.', color=color, markersize = 20)
-        ax.errorbar(self.N_cells_stats+x, sliding_frequency, 2*error, color=color, elinewidth = 2, capsize = 4, capthick = 2, ecolor = color, lw = 0, linestyle = linestyle)
+        ax.errorbar(self.N_cells_stats+x, sliding_frequency, error, color=color, elinewidth = 2, capsize = 4, capthick = 2, ecolor = color, lw = 0, linestyle = linestyle)
         
         ax.spines['top'].set_linewidth(outline_width)
         ax.spines['bottom'].set_linewidth(outline_width)
@@ -318,7 +318,7 @@ class Plotter:
         rand = np.random.normal(0,0.1,len(self.N_cells_stats))
         ax.plot(self.N_cells_stats+x, 100*behavior_stats[0][:,behavior], color = color, markersize = 20, alpha = 0.3, lw = 3, linestyle = linestyle)
         ax.plot(self.N_cells_stats+x, 100*behavior_stats[0][:,behavior], '.', color = color, markersize = 20)
-        ax.errorbar(self.N_cells_stats+x, 100*behavior_stats[0][:,behavior], 2*100*behavior_stats[1][:,behavior], color = color, elinewidth = 2, capsize = 4, capthick = 2, ecolor = color, lw = 0, linestyle = linestyle)
+        ax.errorbar(self.N_cells_stats+x, 100*behavior_stats[0][:,behavior], 100*behavior_stats[1][:,behavior], color = color, elinewidth = 2, capsize = 4, capthick = 2, ecolor = color, lw = 0, linestyle = linestyle)
 
         outline_width = 3
         ax.spines['top'].set_linewidth(outline_width)

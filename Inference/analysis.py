@@ -406,7 +406,7 @@ class StatisticCalculator():
         hist, bin_edges = np.histogram(np.array(flocking_lengths), bins=bins, density=True)
         bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
         hist_sems = np.sqrt(hist) / np.sqrt(len(flocking_lengths))
-        self.flocking_length_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_lengths))]
+        self.flocking_length_pdf = [bin_centers, hist, hist_sems, np.nanmean(np.array(flocking_lengths)), np.nanstd(np.array(flocking_lengths))/np.sqrt(len(flocking_lengths))]
         
         return self.behavior_stats, self.flocking_speed_pdf
     
