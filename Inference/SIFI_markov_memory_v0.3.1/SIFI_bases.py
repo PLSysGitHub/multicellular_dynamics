@@ -198,15 +198,19 @@ def velocity_symmetric_1D_first_order():
     # Group all coefficients together
     return lambda X,V : np.array([[v[0]] for v in V])
 
+def constant_noise_dx():
+    # Group all coefficients together
+    return lambda X,V : np.array([[1] for v in V])
+
 
 def velocity_symmetric_1D_first_order_noise():
     # Group all coefficients together
     return lambda X,V : np.array([[1, np.abs(v[0])] for v in V])
 
 
-def constant_noise_dx():
+def velocity_symmetric_1D_second_order_noise():
     # Group all coefficients together
-    return lambda X,V : np.array([[1] for v in V])
+    return lambda X,V : np.array([[1, np.abs(v[0]), v[0]**2] for v in V])
 
 
 def velocity_symmetric_1D_zeroth_order():

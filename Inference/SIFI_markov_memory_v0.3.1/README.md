@@ -1,3 +1,12 @@
+> **Note (multicellular_dynamics).** This folder is a modified copy of
+> StochasticInertialForceInference by Pierre Ronceray and David Brückner
+> (reference below), extended with the memory term used in the paper. It is
+> included so that the inference runs without a separate installation, and
+> remains under its authors' original terms; it is not covered by the MIT
+> licence of the surrounding repository. Only `SIFI_bases.py`, `SIFI_data.py`,
+> `SIFI_inference.py`, `SIFI_langevin.py`, `SIFI_projectors.py`,
+> `SIFI_plotting_toolkit.py` and `StochasticInertialForceInference.py` are used.
+
 # StochasticInertialForceInference	
 
 

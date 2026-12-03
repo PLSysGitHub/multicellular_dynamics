@@ -1,0 +1,19 @@
+{
+  "movies": "../experimental_data/lanes_MCF10A/Data_full.npy",
+  "cell_type": "MCF10A",
+  "percentile": 99,
+  "dt_hours": 0.16666666666666666,
+  "N_cell_inf": 6,
+  "d_N_inf": 4,
+  "N_cells_stats": [3, 5, 7, 9],
+  "d_N_stats": 1,
+  "bins_r": [0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144, 156, 168, 180, 192, 204, 216, 228],
+  "bins_v": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+  "bins_v2": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105],
+  "thresh_distance": 60,
+  "n_cluster_thresh": 3,
+  "dT": 5,
+  "thresh_flocking": 0.5,
+  "thresh_vel": 0,
+  "statistic_definition": "Inference/analysis.py, settings of frontend_sweep_average.py"
+}

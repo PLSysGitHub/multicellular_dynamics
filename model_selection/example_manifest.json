@@ -1,0 +1,14 @@
+{
+  "cohorts": [
+    {
+      "cell_type": "MCF10A",
+      "experiment": {"path": "data/experimental_MCF10A_p99.npz", "expected_replicates": 128},
+      "models": [
+        {"identifier": "replace_with_full_inference_identifier_nb3", "n_basis_functions": 3,
+         "statistics": {"path": "data/model_MCF10A_nb3.npz", "expected_replicates": 128}},
+        {"identifier": "replace_with_full_inference_identifier_nb4", "n_basis_functions": 4,
+         "statistics": {"path": "data/model_MCF10A_nb4.npz", "expected_replicates": 128}}
+      ]
+    }
+  ]
+}

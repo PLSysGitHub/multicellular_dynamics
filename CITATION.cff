@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "multicellular_dynamics"
+license: MIT
+authors:
+  - family-names: Hoogland
+    given-names: Bram J.
+    email: b.j.hoogland@vu.nl
+  - family-names: Brandstätter
+    given-names: Tom
+  - family-names: Brieger
+    given-names: Emily
+  - family-names: Rädler
+    given-names: Joachim O.
+  - family-names: Broedersz
+    given-names: Chase P.
+preferred-citation:
+  type: article
+  title: "Learning the interactions underlying multicellular migration using many-body stochastic inference"
+  authors:
+    - family-names: Hoogland
+      given-names: Bram J.
+    - family-names: Brandstätter
+      given-names: Tom
+    - family-names: Brieger
+      given-names: Emily
+    - family-names: Rädler
+      given-names: Joachim O.
+    - family-names: Broedersz
+      given-names: Chase P.
