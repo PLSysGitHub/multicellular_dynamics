@@ -5,7 +5,7 @@ multicellular migration, accompanying
 
 > B. J. Hoogland, T. Brandstätter, E. Brieger, J. O. Rädler and C. P. Broedersz,
 > *Learning the interactions underlying multicellular migration using many-body
-> stochastic inference*.
+> stochastic inference*. (https://arxiv.org/html/2611.10138v1)
 
 Contact: b.j.hoogland@vu.nl
 
